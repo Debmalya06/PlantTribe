@@ -1,0 +1,327 @@
+import axios from "axios";
+import { QueryClient, useQuery, QueryCache } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+export const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
+  timeout: 40000,
+});
+export const M = "/marketplace/";
+export const money = (n) =>
+  Number(n).toLocaleString("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 0,
+  });
+export const label = (s) =>
+  s.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+export const notify = (message) =>
+  window.dispatchEvent(new CustomEvent("notice", { detail: message }));
+export const report = (e) =>
+  notify(
+    e.response?.data?.message ||
+      {
+        403: "Access denied. Check your login details.",
+        429: "Too many requests. Try again in a minute.",
+        413: "Image is too large.",
+      }[e.response?.status] ||
+      e.message,
+  );
+export const cache = new QueryClient({
+  queryCache: new QueryCache({ onError: report }),
+  defaultOptions: { queries: { retry: false, staleTime: 15000 } },
+});
+export const session = () =>
+  JSON.parse(sessionStorage.getItem("garden") || "null");
+export function save(data) {
+  cache.clear();
+  if (data) sessionStorage.setItem("garden", JSON.stringify(data));
+  else sessionStorage.removeItem("garden");
+  window.dispatchEvent(new Event("session"));
+}
+api.interceptors.request.use((c) => {
+  if (session()) c.headers.Authorization = "Bearer " + session().token;
+  return c;
+});
+let rotating;
+api.interceptors.response.use(
+  (r) => r,
+  async (e) => {
+    if (e.response?.status !== 401 || !session() || e.config.retried) throw e;
+    try {
+      rotating ??= axios
+        .post(api.defaults.baseURL + "/auth/refresh", {
+          refreshToken: session().refreshToken,
+        })
+        .then(({ data }) => {
+          if (session()) sessionStorage.setItem("garden", JSON.stringify(data));
+        })
+        .finally(() => (rotating = null));
+      await rotating;
+      return api({ ...e.config, retried: true });
+    } catch (err) {
+      save(null);
+      throw err;
+    }
+  },
+);
+export function useData(url, fallback = []) {
+  const q = useQuery({
+    queryKey: [url],
+    enabled: !!url,
+    queryFn: async ({ signal }) => {
+      const data = (await api.get(url, { signal })).data;
+      if (!url.endsWith("?size=500") || data.length < 500) return data;
+      for (let page = 1; ; page++) {
+        const next = (await api.get(url, { signal, params: { page } })).data;
+        data.push(...next);
+        if (next.length < 500) return data;
+      }
+    },
+  });
+  return q.data ?? fallback;
+}
+export async function act(url, data = {}, method = "post", done) {
+  try {
+    let r = await api({ url, method, data });
+    cache.invalidateQueries();
+    if (done) await done(r.data);
+    return true;
+  } catch (e) {
+    report(e);
+    return false;
+  }
+}
+export function Notice() {
+  const [msg, set] = useState("");
+  useEffect(() => {
+    let timer;
+    function show(e) {
+      set(e.detail);
+      clearTimeout(timer);
+      timer = setTimeout(() => set(""), 5500);
+    }
+    window.addEventListener("notice", show);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("notice", show);
+    };
+  }, []);
+  return (
+    msg && (
+      <button role="alert" className="notice" onClick={() => set("")}>
+        {msg}
+      </button>
+    )
+  );
+}
+export function Form({ fields, initial = {}, submit = "Save", onSave }) {
+  const schema = z.object(
+    Object.fromEntries(
+      Object.entries(fields).map(([k, t]) => {
+        let rule = z.string().trim().min(1, "Required");
+        if (t === "email") rule = z.string().email();
+        if (t === "password")
+          rule = z
+            .string()
+            .min(10, "Use at least 10 characters")
+            .refine(
+              (s) => new TextEncoder().encode(s).length <= 72,
+              "Use at most 72 bytes",
+            );
+        if (k === "phoneNumber")
+          return [
+            k,
+            z.string().regex(/^[+0-9 -]{0,24}$/, "Use a valid phone number"),
+          ];
+        if (k === "username")
+          rule = z
+            .string()
+            .regex(
+              /^[a-zA-Z0-9_]{3,50}$/,
+              "Use 3–50 letters, numbers or underscores",
+            );
+        if (t === "login") rule = z.string().min(1);
+        return [k, t?.startsWith?.("?") ? z.string().optional() : rule];
+      }),
+    ),
+  );
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: Object.fromEntries(
+      Object.keys(fields).map((k) => [
+        k,
+        String(initial[k] ?? (Array.isArray(fields[k]) ? fields[k][0] : "")),
+      ]),
+    ),
+  });
+  return (
+    <form
+      noValidate={false}
+      onSubmit={handleSubmit(async (data) => {
+        const ok = await onSave(data);
+        if (
+          ok &&
+          ["Add note", "Add address", "Schedule reminder", "Publish"].includes(
+            submit,
+          )
+        )
+          reset();
+      })}
+    >
+      {Object.entries(fields).map(([k, type]) => {
+        let t = typeof type === "string" ? type.replace("?", "") : type;
+        return (
+          <label key={k}>
+            {label(k)}
+            {Array.isArray(t) ? (
+              <select {...register(k)}>
+                {t.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            ) : t === "area" ? (
+              <textarea {...register(k)} />
+            ) : (
+              <input
+                type={t === "login" ? "password" : t}
+                step={k === "price" ? ".01" : 1}
+                min={
+                  t === "number"
+                    ? k === "quantity"
+                      ? 0
+                      : k === "price"
+                        ? 0.01
+                        : 1
+                    : undefined
+                }
+                {...register(k)}
+              />
+            )}
+            <small>{errors[k]?.message}</small>
+          </label>
+        );
+      })}
+      <button disabled={isSubmitting}>
+        {isSubmitting ? "Saving…" : submit}
+      </button>
+    </form>
+  );
+}
+export function Upload({ url }) {
+  return (
+    <label>
+      Upload JPEG or PNG
+      <input
+        type="file"
+        accept="image/jpeg,image/png"
+        onChange={(e) => {
+          let f = e.target.files[0];
+          if (f) {
+            let data = new FormData();
+            data.append("file", f);
+            act(url, data, "post", () => notify("Photo saved"));
+          }
+        }}
+      />
+    </label>
+  );
+}
+export function Cover({ item }) {
+  const [broken, setBroken] = useState(false);
+  if (item.imageUrl && !broken)
+    return (
+      <img
+        alt={item.name}
+        src={item.imageUrl}
+        onError={() => setBroken(true)}
+        loading="lazy"
+      />
+    );
+  const demo = item.name.startsWith("Demo");
+  if (demo && item.category === "Seeds") {
+    let name = item.name.replace(/^Demo · /, "").replace(/ seeds$/, "");
+    return (
+      <div
+        className="packet"
+        style={{
+          backgroundColor: ["#d8e2d4", "#f0dec3", "#e2ddd0", "#d4dedb"][
+            item.id % 4
+          ],
+        }}
+      >
+        <div>
+          <img alt="" src="/logo.svg" />
+          <span>{name}</span>
+          <small>SEEDS</small>
+        </div>
+      </div>
+    );
+  }
+  if (demo)
+    return (
+      <img
+        src={["/7.jpg", "/11.jpg", "/8.jpg", "/0.jpg"][item.id % 4]}
+        alt="Illustrative gardening photograph"
+      />
+    );
+  return (
+    <div className="blankPhoto">
+      <img src="/logo.svg" alt="" />
+      No photo yet
+    </div>
+  );
+}
+export function Cards({ items, plants = false }) {
+  return (
+    <div className="cards">
+      {items.map((p) => (
+        <Link key={p.id} to={(plants ? "/plants/" : "/product/") + p.id}>
+          <Cover item={p} />
+          <small>{p.category || p.plantType}</small>
+          <h3>{p.name}</h3>
+          {plants
+            ? p.currentStage
+            : money(p.price) +
+              " · " +
+              (p.quantity ? p.quantity + " in stock" : "Out of stock")}
+        </Link>
+      ))}
+    </div>
+  );
+}
+export function Pager({ items, render }) {
+  let [i, set] = useState(0);
+  let page = Math.min(i, Math.max(0, Math.ceil(items.length / 8) - 1));
+  return (
+    <>
+      {!items.length ? (
+        <p>No records to show.</p>
+      ) : (
+        render(items.slice(page * 8, page * 8 + 8))
+      )}
+      {items.length > 8 && (
+        <div className="row">
+          <button disabled={!page} onClick={() => set(page - 1)}>
+            Previous
+          </button>
+          {page + 1}
+          <button
+            disabled={(page + 1) * 8 >= items.length}
+            onClick={() => set(page + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,58 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: PlantTribeDB
+      MYSQL_USER: ${DB_USER:-planttribe}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - garden:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  ai:
+    build: ./ai-service
+    environment:
+      AI_TOKEN: ${AI_TOKEN:-}
+    volumes:
+      - ./ai-service/models:/app/models:ro
+    profiles: [doctor]
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/PlantTribeDB?allowPublicKeyRetrieval=true&useSSL=false
+      AI_URL: http://ai:8000
+      DB_USER: ${DB_USER:-planttribe}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      JWT_SECONDS: ${JWT_SECONDS:-900}
+      WEB_URL: ${WEB_URL:-http://localhost:5173}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_SECRET: ${RAZORPAY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      DELIVERY: ${DELIVERY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      AI_TOKEN: ${AI_TOKEN:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports:
+      - "127.0.0.1:5173:80"
+volumes:
+  garden:
+
