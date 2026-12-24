@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("admin can promote and restore a farmer with confirmation", async ({
+test("a farmer can apply, receive feedback, reapply and gain access after approval", async ({
   browser,
 }) => {
   test.skip(
@@ -24,24 +24,51 @@ test("admin can promote and restore a farmer with confirmation", async ({
   })) {
     await member.locator("[name=" + key + "]").fill(value);
   }
-  await member.locator("form button").click();
+  await member.locator("form > button").click();
   await expect(member.locator("h1")).toContainText("Welcome");
   async function login(page, user, pwd) {
     await page.goto("/login");
     await page.locator("[name=username]").fill(user);
     await page.locator("[name=password]").fill(pwd);
-    await page.locator("form button").click();
+    await page.locator("form > button").click();
   }
+  await member.goto("/admin");
+  await expect(member).toHaveURL(/apply-admin$/);
+  await member.locator("textarea").fill("Help review plant listings");
+  await member.getByText("Submit application").click();
+  await expect(member.getByText("Pending review")).toBeVisible();
   await login(admin, "admin", process.env.QA_ADMIN_PASSWORD);
+  await admin.waitForURL("**/admin");
+  await admin.goto("/admin/applications");
+  const request = admin.locator("article").filter({ hasText: username });
+  await request
+    .locator("textarea")
+    .fill("Please describe your responsibilities");
+  admin.once("dialog", (dialog) => dialog.accept());
+  await request.getByText("Reject", { exact: true }).click();
+  await expect(request).toHaveCount(0);
+  await member.reload();
+  await expect(
+    member.getByText(/Please describe your responsibilities/),
+  ).toBeVisible();
+  await member
+    .locator("textarea")
+    .fill("I will check reported products and manage the review queue.");
+  await member.getByText("Apply again").click();
+  await expect(member.getByText("Pending review")).toBeVisible();
+  await admin.reload();
+  admin.once("dialog", (dialog) => dialog.dismiss());
+  await request.getByText("Approve", { exact: true }).click();
+  await expect(request).toBeVisible();
+  admin.once("dialog", (dialog) => dialog.accept());
+  await request.getByText("Approve", { exact: true }).click();
+  await expect(request).toHaveCount(0);
+  await admin.goto("/admin");
   await admin.getByText("Manage users", { exact: true }).click();
   await admin.getByLabel("Find an account").fill(username);
-  const promote = admin.getByRole("button", { name: "Promote to admin" });
+
   const demote = admin.getByRole("button", { name: "Demote to farmer" });
-  admin.once("dialog", (dialog) => dialog.dismiss());
-  await promote.click();
-  await expect(promote).toBeVisible();
-  admin.once("dialog", (dialog) => dialog.accept());
-  await promote.click();
+
   await expect(demote).toBeVisible();
   await expect(
     admin.getByText(
@@ -56,7 +83,7 @@ test("admin can promote and restore a farmer with confirmation", async ({
   await expect(member.getByRole("button", { name: /Demote/ })).toHaveCount(0);
   admin.once("dialog", (dialog) => dialog.accept());
   await demote.click();
-  await expect(promote).toBeVisible();
+  await expect(demote).toHaveCount(0);
   await expect(
     admin.getByText(
       new RegExp("Changed role for " + username + ".*from ADMIN to FARMER"),
@@ -66,7 +93,7 @@ test("admin can promote and restore a farmer with confirmation", async ({
     await admin.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   await member.reload();
-  await member.waitForURL("**/login");
+  await member.waitForURL(/\/login$/);
   await login(member, username, password);
   await expect(member.locator("h1")).toContainText("Welcome");
   await member.goto("/inventory");

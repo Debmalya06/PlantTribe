@@ -52,11 +52,11 @@ test("schedule, persist, snooze and finish a calendar task", async ({
     password: "test-garden-only",
   }))
     await page.locator("[name=" + k + "]").fill(v);
-  await page.locator("form button").click();
+  await page.locator("form > button").click();
   await page.getByText("Add your first plant").click();
   await page.locator("[name=name]").fill("Mint");
   await page.locator("[name=plantingDate]").fill("2026-01-01");
-  await page.locator("form button").click();
+  await page.locator("form > button").click();
   await expect(page.locator("h1")).toHaveText("Mint");
   await page.goto("/calendar");
   await page.getByText("+ Add reminder").click();

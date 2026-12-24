@@ -34,7 +34,7 @@ test("garden and grower marketplace", async ({ browser }) => {
       password: "test-garden-only",
     }))
       await p.locator("[name=" + k + "]").fill(v);
-    await p.locator("form button").click();
+    await p.locator("form > button").click();
     await expect(p.locator("h1")).toContainText("Welcome", { timeout: 15000 });
     return p;
   }
@@ -43,18 +43,18 @@ test("garden and grower marketplace", async ({ browser }) => {
   await p.locator("[name=name]").fill("Rose");
   await p.locator("[name=plantingDate]").fill("2026-01-01");
   await p.locator("[name=wateringFrequency]").fill("3");
-  await p.locator("form button").click();
+  await p.locator("form > button").click();
   await p.getByText("Mark as watered").click();
   await expect(
     p.getByRole("heading", { name: "Water", exact: true }),
   ).toBeVisible();
   await p.getByText("Edit plant").click();
   await p.locator("[name=name]").fill("Rose bush");
-  await p.locator("form button").click();
+  await p.locator("form > button").click();
   await expect(p.locator("h1")).toHaveText("Rose bush");
   await p.getByText("Diagnose", { exact: true }).click();
   await p.locator("textarea").fill("yellow leaves");
-  await p.locator("form button").click();
+  await p.locator("form > button").click();
   await expect(p.getByText(/Moisture stress/)).toBeVisible();
   await p.goBack();
   p.once("dialog", (d) => d.accept());
@@ -72,13 +72,29 @@ test("garden and grower marketplace", async ({ browser }) => {
     quantity: "4",
   }))
     await farmer.locator("[name=" + k + "]").fill(v);
-  await farmer.locator("form button").click();
+  await farmer.locator("form > button").click();
   await expect(farmer.getByText("Edit", { exact: true })).toBeVisible();
   await p.goto("/market");
   await p.getByText(name).click();
+  await expect(p.getByText("Add to cart")).toBeEnabled();
+  await p.route(
+    "**/api/marketplace/cart",
+    (route) =>
+      route.fulfill({ status: 400, json: { message: "Not enough stock" } }),
+    { times: 1 },
+  );
+  await p.getByText("Add to cart").click();
+  await expect(p.getByRole("alert")).toHaveText("Not enough stock");
+  await expect(p).toHaveURL(/\/product\/\d+$/);
   await p.getByText("Add to cart").click();
   await expect(p.getByRole("alert")).toHaveText("Added to cart");
-  await p.goto("/cart");
+  await expect(p).toHaveURL(/\/product\/\d+$/);
+  const goToCart = p.getByRole("link", { name: "Go to cart" });
+  await expect(goToCart).toBeVisible();
+  await p.reload();
+  await goToCart.click();
+  await expect(p).toHaveURL(/\/cart$/);
+  await expect(p.getByRole("heading", { name: "Shopping cart" })).toBeVisible();
   await expect(p.getByText(/Subtotal/)).toContainText("90");
   await p.getByLabel("Details").fill("Example delivery address");
   await p.getByText("Add address").click();
@@ -89,7 +105,7 @@ test("garden and grower marketplace", async ({ browser }) => {
   await p.goto("/login");
   await p.locator("[name=username]").fill("GARDENER" + stamp);
   await p.locator("[name=password]").fill("test-garden-only");
-  await p.locator("form button").click();
+  await p.locator("form > button").click();
   await expect(p.locator("h1")).toContainText("Welcome");
   await p.goto("/cart");
   await expect(p.getByText(/Subtotal/)).toContainText("90");

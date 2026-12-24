@@ -41,7 +41,7 @@ Run the frontend from another terminal as described in the README. Vite proxies 
 
 ## Grant or remove administrator access
 
-Start the updated backend to apply Flyway V4. Provision the first administrator using ADMIN_EMAIL and ADMIN_PASSWORD as described below. Sign in locally as admin and open **Admin dashboard → Manage users**. Search for the username, select **Promote to admin** and confirm. Confirm the identity of the account holder before granting this permission. A promoted administrator can grant admin rights to others.
+Start the updated backend to apply Flyway V4 and V5. Provision the first administrator using ADMIN_EMAIL and ADMIN_PASSWORD as described below. Members sign in as gardeners or farmers, open **Apply for admin** at /apply-admin, and submit a reason. Sign in at /admin/login as an existing admin and open **Applications** at /admin/applications. Review the username, account ID and reason before selecting **Approve** or **Reject**. The applicant can see rejection feedback and apply again. Once approved they sign in again and go to /admin. To remove access open **Administration → Manage users**. Confirm the identity of the account holder before granting this permission. A promoted administrator can grant admin rights to others.
 
 The account has one active role at a time. Its existing data stays intact, but its gardener or farmer workspace is unavailable while it has admin access. Use **Demote to gardener** or **Demote to farmer** to restore it. Both changes require the affected user to sign in again. Each change appears in the audit log. Neither the original admin nor your own account can be demoted through these controls.
 

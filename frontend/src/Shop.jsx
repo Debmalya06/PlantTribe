@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   act,
+  cache,
   Form,
   useData,
   Upload,
@@ -84,11 +85,14 @@ export function Market({ wish = false }) {
   );
 }
 export function Product() {
+  const [adding, setAdding] = useState(false);
   let { id } = useParams(),
     p = useData(M + "products/" + id, null),
     items = useData(M + "products"),
     [quantity, Q] = useState(1),
     buyer = session()?.role === "GARDENER",
+    cart = useData(buyer ? M + "cart" : null, null),
+    line = cart?.find((item) => item.productId === Number(id)),
     saved = useData(buyer ? M + "wishlist" : null);
   if (!p) return <p>Opening listing…</p>;
   return (
@@ -118,31 +122,55 @@ export function Product() {
           </p>
           {buyer ? (
             <>
-              <label>
-                Quantity
-                <input
-                  type="number"
-                  min="1"
-                  max={p.quantity}
-                  value={quantity}
-                  onChange={(e) => Q(+e.target.value)}
-                />
-              </label>
+              {line ? (
+                <p>In your cart: {line.quantity}</p>
+              ) : (
+                <label>
+                  Quantity
+                  <input
+                    type="number"
+                    min="1"
+                    max={p.quantity}
+                    disabled={adding}
+                    value={quantity}
+                    onChange={(e) => Q(+e.target.value)}
+                  />
+                </label>
+              )}
               <div className="row">
-                <button
-                  disabled={
-                    !Number.isInteger(quantity) ||
-                    quantity < 1 ||
-                    quantity > p.quantity
-                  }
-                  onClick={() =>
-                    act(M + "cart", { productId: id, quantity }, "post", () =>
-                      notify("Added to cart"),
-                    )
-                  }
-                >
-                  Add to cart
-                </button>
+                {line ? (
+                  <Link className="btn" to="/cart">
+                    Go to cart
+                  </Link>
+                ) : (
+                  <button
+                    disabled={
+                      !cart ||
+                      adding ||
+                      !Number.isInteger(quantity) ||
+                      quantity < 1 ||
+                      quantity > p.quantity
+                    }
+                    onClick={async () => {
+                      setAdding(true);
+                      await act(
+                        M + "cart",
+                        {
+                          productId: id,
+                          quantity,
+                        },
+                        "post",
+                        (items) => {
+                          cache.setQueryData([M + "cart"], items);
+                          notify("Added to cart");
+                        },
+                      );
+                      setAdding(false);
+                    }}
+                  >
+                    {adding ? "Adding…" : "Add to cart"}
+                  </button>
+                )}
                 <button
                   className="outline"
                   onClick={() => act(M + "wishlist/" + id)}

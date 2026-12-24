@@ -12,7 +12,7 @@ test("demo dashboards and mobile navigation", async ({ browser }) => {
     await p.goto("/login");
     await p.locator("[name=username]").fill(username);
     await p.locator("[name=password]").fill(process.env.DEMO_PASSWORD);
-    await p.locator("form button").click();
+    await p.locator("form > button").click();
     await expect(p.locator("h1")).toContainText("Welcome");
     await p.getByRole("button", { name: "Menu", exact: true }).click();
     await expect(p.locator("nav")).toBeVisible();

@@ -132,6 +132,92 @@ class Admin {
     );
   }
 
+  record ApplicationRequest(@NotBlank @Size(max = 1000) String reason) {}
+
+  record Review(
+    @NotNull @Pattern(regexp = "APPROVED|REJECTED") String decision,
+    @Size(max = 500) String feedback
+  ) {}
+
+  @GetMapping("/me/admin-applications")
+  Object mine() {
+    return db.rows(
+      "select id,reason,status,submitted_at,reviewed_at,feedback from admin_applications where applicant_id=? order by id desc",
+      uid()
+    );
+  }
+
+  @PostMapping("/me/admin-applications")
+  void apply(@Valid @RequestBody ApplicationRequest request) {
+    // Serialise submissions from the same user, including concurrent browser tabs.
+    var account = db.one(
+      "select role from users where id=? and active=true for update",
+      uid()
+    );
+    if (
+      !Set.of("FARMER", "GARDENER").contains(account.get("role"))
+    ) throw new SecurityException();
+    check(
+      db
+        .rows(
+          "select id from admin_applications where applicant_id=? and status='PENDING' for update",
+          uid()
+        )
+        .isEmpty(),
+      "You already have an application awaiting review"
+    );
+    long id = db.add(
+      "insert into admin_applications(applicant_id,reason) values(?,?)",
+      uid(),
+      request.reason().strip()
+    );
+    audit("Submitted admin application #" + id);
+  }
+
+  @GetMapping("/admin/applications")
+  Object applications() {
+    db.role("ADMIN");
+    return db.rows(
+      "select a.*,u.username,u.role,u.active,r.username reviewer from admin_applications a join users u on u.id=a.applicant_id left join users r on r.id=a.reviewed_by order by case when a.status='PENDING' then 0 else 1 end, a.id desc"
+    );
+  }
+
+  @PostMapping("/admin/applications/{id}/review")
+  void review(@PathVariable long id, @Valid @RequestBody Review review) {
+    db.role("ADMIN");
+    long applicant = (long) db
+      .one("select applicant_id from admin_applications where id=?", id)
+      .get("applicantId");
+    check(applicant != uid(), "You cannot review your own application");
+    if ("APPROVED".equals(review.decision())) {
+      // Role change and decision commit together. A stale decision rolls both back.
+      setRole(applicant, "ADMIN");
+    } else {
+      var actor = db.one(
+        "select role from users where id=? and active=true for update",
+        uid()
+      );
+      if (!"ADMIN".equals(actor.get("role"))) throw new SecurityException();
+    }
+    check(
+      db.sql.update(
+        "update admin_applications set status=?,feedback=?,reviewed_by=?,reviewed_at=current_timestamp where id=? and status='PENDING'",
+        review.decision(),
+        review.feedback(),
+        uid(),
+        id
+      ) == 1,
+      "This application has already been reviewed"
+    );
+    audit(
+      review.decision() +
+        " admin application #" +
+        id +
+        " for user #" +
+        applicant
+    );
+  }
+
   record RoleChange(
     @NotNull @Pattern(regexp = "ADMIN|GARDENER|FARMER") String role
   ) {}
@@ -141,6 +227,15 @@ class Admin {
     @PathVariable long id,
     @Valid @RequestBody RoleChange request
   ) {
+    db.role("ADMIN");
+    check(
+      !"ADMIN".equals(request.role()),
+      "Approve a pending application to grant admin access"
+    );
+    setRole(id, request.role());
+  }
+
+  private void setRole(long id, String after) {
     long actor = uid();
     db.role("ADMIN");
     check(actor != id, "You cannot change your own role");
@@ -166,7 +261,7 @@ class Admin {
       "Reactivate the account before changing its role"
     );
     String before = (String) target.get("role");
-    String after = request.role();
+
     String previous = null;
     if ("ADMIN".equals(before)) {
       check(

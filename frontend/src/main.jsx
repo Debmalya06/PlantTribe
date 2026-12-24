@@ -56,12 +56,23 @@ const logo = (
     PlantTribe
   </Link>
 );
+import { Apply, Reviews } from "./Applications";
 function Auth({ mode }) {
   const nav = useNavigate();
   const locationRoute = useLocation();
   const [role, setRole] = useState("GARDENER");
-  const adminEntry = mode === "register" && role === "ADMIN";
+  const adminEntry =
+    mode === "admin" || (mode === "register" && role === "ADMIN");
   const action = adminEntry ? "login" : mode;
+  const teamPreview =
+    import.meta.env.DEV &&
+    import.meta.env.LOCAL_TEAM_PREVIEW &&
+    ["localhost", "127.0.0.1"].includes(location.hostname);
+  const adminLogin = teamPreview ? (
+    <a href="http://localhost:5178/admin/login">Open private admin sign-in</a>
+  ) : (
+    <Link to="/admin/login">Admin sign in</Link>
+  );
   const [title, fields] = {
     login: ["Sign in", { username: "text", password: "login" }],
     register: [
@@ -91,7 +102,7 @@ function Auth({ mode }) {
               <select value={role} onChange={(e) => setRole(e.target.value)}>
                 <option value="GARDENER">Gardener</option>
                 <option value="FARMER">Farmer</option>
-                <option value="ADMIN">Admin · sign in only</option>
+                <option value="ADMIN">Admin · apply or sign in</option>
               </select>
             </label>
             <p>
@@ -101,57 +112,84 @@ function Auth({ mode }) {
                     "Track your plants, set reminders and shop from growers.",
                   FARMER: "Manage crops, inventory, orders and sales.",
                   ADMIN:
-                    "Use your assigned administrator account. Admin access cannot be created through registration.",
+                    "Already approved? Sign in below. To apply, use a gardener or farmer account.",
                 }[role]
               }
             </p>
           </>
         )}
-        <Form
-          key={action}
-          fields={fields}
-          submit={title}
-          onSave={(data) =>
-            act(
-              "/auth/" + action,
-              {
-                ...data,
-                ...(action === "register" ? { role } : {}),
-                token: location.hash.slice(1),
-              },
-              "post",
-              (r) => {
-                if (r?.token) {
-                  save(r);
-                  nav(
-                    locationRoute.state?.next === "/doctor" &&
-                      r.role !== "ADMIN"
-                      ? "/doctor"
-                      : r.role === "FARMER"
-                        ? "/farmer-dashboard"
-                        : r.role === "ADMIN"
-                          ? "/admin"
-                          : "/gardener-dashboard",
-                  );
-                } else {
-                  notify(
-                    mode === "forgot"
-                      ? "If registered, check your inbox."
-                      : title + " completed",
-                  );
-                  nav("/login");
-                }
-              },
-            )
-          }
-        />
+        {adminEntry && teamPreview && (
+          <p>This team preview uses separate accounts. {adminLogin}</p>
+        )}
+        {adminEntry && !teamPreview && (
+          <p>
+            <Link to="/login" state={{ next: "/apply-admin" }}>
+              Sign in to apply for admin access
+            </Link>{" "}
+            ·{" "}
+            <Link
+              to="/register"
+              state={{ next: "/apply-admin" }}
+              onClick={() => setRole("GARDENER")}
+            >
+              Create a member account
+            </Link>
+          </p>
+        )}
+        {!(adminEntry && teamPreview) && (
+          <Form
+            key={action}
+            fields={fields}
+            submit={title}
+            onSave={(data) =>
+              act(
+                "/auth/" + action,
+                {
+                  ...data,
+                  ...(action === "register" ? { role } : {}),
+                  token: location.hash.slice(1),
+                },
+                "post",
+                (r) => {
+                  if (r?.token) {
+                    save(r);
+                    nav(
+                      (locationRoute.state?.next === "/apply-admin" ||
+                        adminEntry) &&
+                        r.role !== "ADMIN"
+                        ? "/apply-admin"
+                        : locationRoute.state?.next === "/doctor" &&
+                            r.role !== "ADMIN"
+                          ? "/doctor"
+                          : r.role === "FARMER"
+                            ? "/farmer-dashboard"
+                            : r.role === "ADMIN"
+                              ? "/admin"
+                              : "/gardener-dashboard",
+                    );
+                  } else {
+                    notify(
+                      mode === "forgot"
+                        ? "If registered, check your inbox."
+                        : title + " completed",
+                    );
+                    nav("/login");
+                  }
+                },
+              )
+            }
+          />
+        )}
         {mode === "login" ? (
           <div className="row">
             <Link to="/forgot">Forgot password?</Link>
-            <Link to="/register">Create account</Link>
+            <Link to="/register" state={locationRoute.state}>
+              Create account
+            </Link>
+            {adminLogin}
           </div>
         ) : (
-          <Link to="/login">Sign in</Link>
+          <Link to="/login">{adminEntry ? "Member sign in" : "Sign in"}</Link>
         )}
       </div>
     </div>
@@ -205,19 +243,13 @@ function ManageUsers({ users, currentUserId }) {
     u.username.toLowerCase().includes(query.trim().toLowerCase()),
   );
   async function change(user) {
-    const promote = user.role !== "ADMIN";
-    const role = promote ? "ADMIN" : user.previousRole;
-    const message = promote
-      ? "Promote " +
-        user.username +
-        " to admin? They will be able to manage accounts, grant admin access, moderate listings and view orders. Their " +
-        user.role.toLowerCase() +
-        " workspace will be unavailable until demotion."
-      : "Remove admin access for " +
-        user.username +
-        " and restore their " +
-        role.toLowerCase() +
-        " workspace?";
+    const role = user.previousRole;
+    const message =
+      "Remove admin access for " +
+      user.username +
+      " and restore their " +
+      role.toLowerCase() +
+      " workspace?";
     if (!window.confirm(message + " They will be signed out on all devices."))
       return;
     setBusy(true);
@@ -225,8 +257,8 @@ function ManageUsers({ users, currentUserId }) {
       await act("/admin/users/" + user.id + "/role", { role }, "put", () =>
         notify(
           user.username +
-            " is now a" +
-            (promote ? "n admin" : " " + role.toLowerCase()) +
+            " restored to " +
+            role.toLowerCase() +
             ". They must sign in again.",
         ),
       );
@@ -265,11 +297,9 @@ function ManageUsers({ users, currentUserId }) {
               </small>
             </div>
             <div className="row">
-              {!self && u.active && (!isAdmin || u.previousRole) && (
+              {!self && u.active && isAdmin && u.previousRole && (
                 <button disabled={busy} onClick={() => change(u)}>
-                  {isAdmin
-                    ? "Demote to " + u.previousRole.toLowerCase()
-                    : "Promote to admin"}
+                  Demote to {u.previousRole.toLowerCase()}
                 </button>
               )}
               {!isAdmin && (
@@ -288,101 +318,129 @@ function ManageUsers({ users, currentUserId }) {
     </details>
   );
 }
-function Admin() {
+function Admin({ section }) {
   let a = useData("/admin", null),
     cats = useData("/categories"),
     guides = useData("/guides");
-  if (!a) return null;
+  if (!a) return <p>Loading administration…</p>;
   return (
     <>
-      <h1>Administration</h1>
-      <p>
-        {a.users.length} users · {a.products.length} listings ·{" "}
-        {a.orders.length} orders
-      </p>
-      <ManageUsers users={a.users} currentUserId={a.currentUserId} />
-      <details>
-        <summary>Manage products</summary>
-        {a.products.map((p) => (
-          <div key={p.id} className="line between">
-            {p.name} · {p.status}
-            <button onClick={() => act("/admin/products/" + p.id)}>
-              {p.status === "BLOCKED" ? "Unblock" : "Block"}
-            </button>
-          </div>
-        ))}
-      </details>
-      <details>
-        <summary>Orders and payments</summary>
-        {a.orders.map((o) => (
-          <p key={o.id}>
-            #{o.id} {money(o.total)} {o.status} {o.paymentStatus} {o.paymentId}
+      <small>PlantTribe · Admin panel</small>
+      <h1>
+        {section === "applications"
+          ? "Admin applications"
+          : section === "audit"
+            ? "Audit log"
+            : "Administration"}
+      </h1>
+      {section === "applications" ? (
+        <Reviews />
+      ) : section === "audit" ? null : (
+        <>
+          <p>
+            {a.users.length} users · {a.products.length} listings ·{" "}
+            {a.orders.length} orders
           </p>
-        ))}
-      </details>
-      <details>
-        <summary>Categories and guides</summary>
-        {[
-          [cats, "categories", { name: "text" }],
-          [guides, "guides", { title: "text", details: "area" }],
-        ].map(([list, k, fields]) => (
-          <div key={k}>
-            <Form
-              fields={fields}
-              submit="Publish"
-              onSave={(r) => act("/admin/" + k, r)}
-            />
-            {list.map((x) => (
-              <div key={x.name || x.id} className="line between">
-                {x.name || x.title}
-                <button
-                  onClick={() =>
-                    confirm("Remove this entry?") &&
-                    act(
-                      "/admin/" + k + "/" + encodeURIComponent(x.name || x.id),
-                      {},
-                      "delete",
-                    )
-                  }
-                >
-                  Remove
+          <p>
+            <Link className="btn" to="/admin/applications">
+              Review admin applications <ArrowRight />
+            </Link>
+          </p>
+          <ManageUsers users={a.users} currentUserId={a.currentUserId} />
+          <details>
+            <summary>Manage products</summary>
+            {a.products.map((p) => (
+              <div key={p.id} className="line between">
+                {p.name} · {p.status}
+                <button onClick={() => act("/admin/products/" + p.id)}>
+                  {p.status === "BLOCKED" ? "Unblock" : "Block"}
                 </button>
               </div>
             ))}
-          </div>
-        ))}
-      </details>
-      <details>
-        <summary>Edit guides</summary>
-        {guides.map((g) => (
-          <Form
-            key={g.id}
-            initial={g}
-            fields={{ title: "text", details: "area" }}
-            onSave={(r) =>
-              act("/admin/guides/" + g.id, r, "put", () =>
-                notify("Guide updated"),
-              )
-            }
-          />
-        ))}
-      </details>
-      <h3>Open reports</h3>
-      {a.reports.map((r) => (
-        <div className="line between" key={r.id}>
-          Listing #{r.productId} · {r.reason}
-          <button onClick={() => act("/admin/reports/" + r.id)}>Resolve</button>
-        </div>
-      ))}
-      <h3>Audit log</h3>
-      {a.logs.map((l) => (
-        <p key={l.id}>
-          {new Date(l.createdAt).toLocaleString()} ·{" "}
-          {a.users.find((u) => u.id === l.userId)?.username ||
-            "Account #" + l.userId}{" "}
-          · {l.details}
-        </p>
-      ))}
+          </details>
+          <details>
+            <summary>Orders and payments</summary>
+            {a.orders.map((o) => (
+              <p key={o.id}>
+                #{o.id} {money(o.total)} {o.status} {o.paymentStatus}{" "}
+                {o.paymentId}
+              </p>
+            ))}
+          </details>
+          <details>
+            <summary>Categories and guides</summary>
+            {[
+              [cats, "categories", { name: "text" }],
+              [guides, "guides", { title: "text", details: "area" }],
+            ].map(([list, k, fields]) => (
+              <div key={k}>
+                <Form
+                  fields={fields}
+                  submit="Publish"
+                  onSave={(r) => act("/admin/" + k, r)}
+                />
+                {list.map((x) => (
+                  <div key={x.name || x.id} className="line between">
+                    {x.name || x.title}
+                    <button
+                      onClick={() =>
+                        confirm("Remove this entry?") &&
+                        act(
+                          "/admin/" +
+                            k +
+                            "/" +
+                            encodeURIComponent(x.name || x.id),
+                          {},
+                          "delete",
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </details>
+          <details>
+            <summary>Edit guides</summary>
+            {guides.map((g) => (
+              <Form
+                key={g.id}
+                initial={g}
+                fields={{ title: "text", details: "area" }}
+                onSave={(r) =>
+                  act("/admin/guides/" + g.id, r, "put", () =>
+                    notify("Guide updated"),
+                  )
+                }
+              />
+            ))}
+          </details>
+          <h3>Open reports</h3>
+          {a.reports.map((r) => (
+            <div className="line between" key={r.id}>
+              Listing #{r.productId} · {r.reason}
+              <button onClick={() => act("/admin/reports/" + r.id)}>
+                Resolve
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+      {section === "overview" && <h3>Audit log</h3>}
+      {section !== "applications" && (
+        <>
+          {a.logs.map((l) => (
+            <p key={l.id}>
+              {new Date(l.createdAt).toLocaleString()} ·{" "}
+              {a.users.find((u) => u.id === l.userId)?.username ||
+                "Account #" + l.userId}{" "}
+              · {l.details}
+            </p>
+          ))}
+        </>
+      )}
     </>
   );
 }
@@ -491,26 +549,38 @@ function App() {
     "/guides": "Gardening Guides",
     "/about": "About",
   };
-  const workspace = {
-    "/overview": admin ? "Admin dashboard" : "Overview",
-    "/about": "About",
-    "/explore": "Explore plants",
-    ...(!admin && {
-      "/plants": "My garden",
-      "/calendar": "Care calendar",
-      "/doctor": "Plant Doctor",
-      "/market": "Marketplace",
-    }),
-    ...(buyer && {
-      "/wishlist": "Wishlist",
-      "/cart": "Cart",
-      "/orders": "My orders",
-    }),
-    ...(seller && { "/inventory": "My products", "/sales": "Orders & sales" }),
-    "/guides": "Gardening guides",
-    "/notifications": "Notifications",
-    "/settings": "Settings",
-  };
+  const workspace = admin
+    ? {
+        "/admin": "Administration",
+        "/admin/applications": "Applications",
+        "/admin/audit": "Audit log",
+        "/settings": "Settings",
+        "/": "Visit site",
+      }
+    : {
+        "/overview": "Overview",
+        "/about": "About",
+        "/explore": "Explore plants",
+        ...(!admin && {
+          "/plants": "My garden",
+          "/calendar": "Care calendar",
+          "/doctor": "Plant Doctor",
+          "/market": "Marketplace",
+        }),
+        ...(buyer && {
+          "/wishlist": "Wishlist",
+          "/cart": "Cart",
+          "/orders": "My orders",
+        }),
+        ...(seller && {
+          "/inventory": "My products",
+          "/sales": "Orders & sales",
+        }),
+        "/guides": "Gardening guides",
+        "/notifications": "Notifications",
+        "/apply-admin": "Apply for admin",
+        "/settings": "Settings",
+      };
   const pages = {
     "/": <Home />,
     "/about": <About />,
@@ -521,7 +591,8 @@ function App() {
     "/explore": <Explore />,
   };
   const privatePages = {
-    "/overview": admin ? <Admin /> : <Overview />,
+    "/overview": admin ? <Navigate to="/admin" replace /> : <Overview />,
+    "/apply-admin": admin ? <Navigate to="/admin" replace /> : <Apply />,
     "/settings": <Settings />,
     "/notifications": <Tasks notifications />,
     ...(!admin && {
@@ -575,7 +646,10 @@ function App() {
                   <ShoppingBag />
                 </Link>
               )}
-              <Link aria-label="Notifications" to="/notifications">
+              <Link
+                aria-label={admin ? "Admin applications" : "Notifications"}
+                to={admin ? "/admin/applications" : "/notifications"}
+              >
                 <Bell />
               </Link>
               <details key={loc.pathname} className="profile">
@@ -585,9 +659,10 @@ function App() {
                 </summary>
                 <div>
                   <small>{user.role}</small>
-                  <Link to="/overview">
+                  <Link to={admin ? "/admin" : "/overview"}>
                     {admin ? "Admin dashboard" : "Overview"}
                   </Link>
+                  {!admin && <Link to="/apply-admin">Apply for admin</Link>}
                   <Link to="/settings">Settings</Link>
                   <button
                     onClick={() =>
@@ -627,19 +702,45 @@ function App() {
       {user?.username.startsWith("demo") && (
         <p className="text-center">Demo workspace · Example activity</p>
       )}
-      <div className={dash ? "workspace" : ""}>
+      <div
+        className={dash ? (admin ? "workspace adminPanel" : "workspace") : ""}
+      >
         {dash && side && <aside className="sidebar">{menu(workspace)}</aside>}
         <main className={loc.pathname === "/" ? "" : "inner"}>
           <Routes>
-            {["/admin", "/gardener-dashboard", "/farmer-dashboard"].map(
-              (path) => (
-                <Route
-                  key={path}
-                  path={path}
-                  element={<Navigate to="/overview" replace />}
-                />
-              ),
-            )}
+            <Route
+              path="/admin/login"
+              element={
+                user ? (
+                  <Navigate to={admin ? "/admin" : "/apply-admin"} replace />
+                ) : (
+                  <Auth mode="admin" />
+                )
+              }
+            />
+            {["overview", "applications", "audit"].map((section) => (
+              <Route
+                key={section}
+                path={section === "overview" ? "/admin" : "/admin/" + section}
+                element={
+                  admin ? (
+                    <Admin section={section} />
+                  ) : (
+                    <Navigate
+                      to={user ? "/apply-admin" : "/admin/login"}
+                      replace
+                    />
+                  )
+                }
+              />
+            ))}
+            {["/gardener-dashboard", "/farmer-dashboard"].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<Navigate to="/overview" replace />}
+              />
+            ))}
             {Object.entries(pages).map(([p, e]) => (
               <Route key={p} path={p} element={e} />
             ))}
@@ -673,7 +774,8 @@ function App() {
       <footer>
         {logo}
         <Link to="/guides">Gardening guides</Link>
-        <Link to="/about">About</Link>© PlantTribe. All rights reserved.
+        <Link to="/about">About</Link>
+        <Link to="/admin">Admin panel</Link>© PlantTribe. All rights reserved.
       </footer>
     </>
   );

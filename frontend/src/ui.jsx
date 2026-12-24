@@ -1,6 +1,7 @@
 import axios from "axios";
 import { QueryClient, useQuery, QueryCache } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -22,13 +23,15 @@ export const notify = (message) =>
   window.dispatchEvent(new CustomEvent("notice", { detail: message }));
 export const report = (e) =>
   notify(
-    e.response?.data?.message ||
-      {
-        403: "Access denied. Check your login details.",
-        429: "Too many requests. Try again in a minute.",
-        413: "Image is too large.",
-      }[e.response?.status] ||
-      e.message,
+    e.config?.url === "/auth/login" && e.response?.status === 403
+      ? "Sign-in failed. Check your username and password, and make sure you’re using the site where your account was created."
+      : e.response?.data?.message ||
+          {
+            403: "Access denied. Check your login details.",
+            429: "Too many requests. Try again in a minute.",
+            413: "Image is too large.",
+          }[e.response?.status] ||
+          e.message,
   );
 export const cache = new QueryClient({
   queryCache: new QueryCache({ onError: report }),
@@ -118,6 +121,39 @@ export function Notice() {
     )
   );
 }
+function PasswordField({ field, title, current, error }) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const action = (visible ? "Hide " : "Show ") + title.toLowerCase();
+  return (
+    <div className="passwordField">
+      <label htmlFor={id}>{title}</label>
+      <div className="passwordControl">
+        <input
+          {...field}
+          id={id}
+          type={visible ? "text" : "password"}
+          autoComplete={current ? "current-password" : "new-password"}
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-invalid={!!error}
+          aria-describedby={error ? id + "-error" : undefined}
+        />
+        <button
+          type="button"
+          className="bare"
+          aria-controls={id}
+          aria-label={action}
+          title={action}
+          onClick={() => setVisible((shown) => !shown)}
+        >
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        </button>
+      </div>
+      {error && <small id={id + "-error"}>{error}</small>}
+    </div>
+  );
+}
 export function Form({ fields, initial = {}, submit = "Save", onSave }) {
   const schema = z.object(
     Object.fromEntries(
@@ -179,6 +215,23 @@ export function Form({ fields, initial = {}, submit = "Save", onSave }) {
     >
       {Object.entries(fields).map(([k, type]) => {
         let t = typeof type === "string" ? type.replace("?", "") : type;
+        if (t === "login" || t === "password") {
+          return (
+            <PasswordField
+              key={k}
+              field={register(k)}
+              title={
+                fields.current
+                  ? k === "current"
+                    ? "Current password"
+                    : "New password"
+                  : "Password"
+              }
+              current={t === "login"}
+              error={errors[k]?.message}
+            />
+          );
+        }
         return (
           <label key={k}>
             {label(k)}
@@ -192,7 +245,7 @@ export function Form({ fields, initial = {}, submit = "Save", onSave }) {
               <textarea {...register(k)} />
             ) : (
               <input
-                type={t === "login" ? "password" : t}
+                type={t}
                 step={k === "price" ? ".01" : 1}
                 min={
                   t === "number"
@@ -210,7 +263,7 @@ export function Form({ fields, initial = {}, submit = "Save", onSave }) {
           </label>
         );
       })}
-      <button disabled={isSubmitting}>
+      <button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Saving…" : submit}
       </button>
     </form>

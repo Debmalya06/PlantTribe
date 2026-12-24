@@ -144,7 +144,51 @@ class GardenTest {
       changeRole(admin, id, "ADMIN", 400);
       send("admin/users/" + id, admin, "{}", 200);
       var old = loginAs(name);
-      changeRole(admin, id, "ADMIN", 200);
+      changeRole(admin, id, "ADMIN", 400);
+      var access = old.get("token").asText();
+      String path = "me/admin-applications";
+      send(path, access, "{\"reason\":\"  \"}", 400);
+      send(path, access, "{\"reason\":\"I can help moderate listings\"}", 200);
+      send(path, access, "{\"reason\":\"Duplicate\"}", 400);
+      String review =
+        "admin/applications/" +
+        db
+          .one(
+            "select id from admin_applications where applicant_id=? and status='PENDING'",
+            id
+          )
+          .get("id") +
+        "/review";
+      String approve = "{\"decision\":\"APPROVED\"}";
+      send(review, access, approve, 403);
+      send(
+        review,
+        admin,
+        "{\"decision\":\"REJECTED\",\"feedback\":\"Please clarify\"}",
+        200
+      );
+      send(review, admin, approve, 400);
+      assertEquals(
+        original,
+        db.one("select role from users where id=?", id).get("role")
+      );
+      send(
+        path,
+        access,
+        "{\"reason\":\"I can review product reports daily\"}",
+        200
+      );
+      review =
+        "admin/applications/" +
+        db
+          .one(
+            "select id from admin_applications where applicant_id=? and status='PENDING'",
+            id
+          )
+          .get("id") +
+        "/review";
+      send(review, admin, approve, 200);
+      send(review, admin, approve, 400);
       changeRole(admin, id, "ADMIN", 400);
       mvc
         .perform(
