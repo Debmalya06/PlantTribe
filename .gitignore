@@ -1,0 +1,16 @@
+.reference/
+.analyser/
+.env
+node_modules/
+dist/
+target/
+*.log
+*.keras
+*.h5
+__pycache__/
+*.mv.db
+test-results/
+.tools/
+.venv/
+.pytest_cache/
+*.trace.db
