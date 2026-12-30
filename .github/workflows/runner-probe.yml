@@ -1,0 +1,20 @@
+name: Ubuntu runner diagnostic
+on:
+  push:
+    branches: [diagnostic/ubuntu-probe]
+    paths: [.github/workflows/runner-probe.yml]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps:
+      - name: Verify runner and Java
+        run: |
+          uname -m
+          java -version
+          mvn --version
