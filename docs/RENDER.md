@@ -31,6 +31,6 @@ Create the empty planttribe database first. Never target sys. Give the app user 
 
 In [repository Actions secrets](https://github.com/Debmalya06/PlantTribe/settings/secrets/actions) add DOCKERHUB_TOKEN for debmalya06 with read/write access. After creating the service, copy Settings → Deploy Hook from Render into RENDER_DEPLOY_HOOK_URL. Keep both secret. No Render API key is required.
 
-The backend workflow tests pull requests. Main branch backend or workflow changes and manual runs on main test and publish latest plus a commit tag. Without the registry secret the workflow runs tests only. Without the hook it publishes without deploying. The hook requests an exact digest from the same Docker Hub repository. Check Render Events and health after the trigger. A successful trigger only confirms acceptance. For rollback select a prior sha- tag from the image repository and redeploy after checking database compatibility.
+The backend workflow tests pull requests. Main branch backend or workflow changes and manual runs on main test and publish latest plus a commit tag. Publishing fails if either required secret is missing. The hook requests an exact digest from the same Docker Hub repository. The workflow checks /api/health for the expected commit SHA after the trigger. Check Render Events if verification times out. For rollback select a prior sha- tag from the image repository and redeploy after checking database compatibility.
 
 See [Render deploy hooks](https://render.com/docs/deploy-hooks) and [image deployment](https://render.com/docs/deploying-an-image).

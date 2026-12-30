@@ -38,27 +38,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Check registry configuration
-        id: config
+      - name: Validate publishing and deployment secrets
         env:
           TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          if [ -n "$TOKEN" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Set DOCKERHUB_TOKEN to enable publishing. Tests only."
-          fi
+          [[ -n "$TOKEN" ]] || { echo "::error::Missing DOCKERHUB_TOKEN"; exit 1; }
+          [[ "$HOOK" == https://api.render.com/deploy/* ]] || { echo "::error::Missing or invalid RENDER_DEPLOY_HOOK_URL"; exit 1; }
       - uses: docker/login-action@v3
-        if: steps.config.outputs.enabled == 'true'
         with:
           username: debmalya06
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         id: image
-        if: steps.config.outputs.enabled == 'true'
         with:
           context: backend
           platforms: linux/amd64
+          build-args: APP_REVISION=${{ github.sha }}
           push: true
           tags: |
             docker.io/debmalya06/planttribe-backend:latest
@@ -71,10 +67,19 @@ jobs:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
           DIGEST: ${{ steps.image.outputs.digest }}
         run: |
-          if [ -z "$HOOK" ]; then
-            echo "::notice::Image published. Add RENDER_DEPLOY_HOOK_URL after creating the Render service."
-            exit 0
-          fi
-          [[ "$HOOK" == https://api.render.com/deploy/* ]]
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           curl --fail --silent --show-error --max-time 45 --output /dev/null \
             --get --data-urlencode "imgURL=docker.io/debmalya06/planttribe-backend@$DIGEST" "$HOOK"
+      - name: Verify the new revision on Render
+        timeout-minutes: 20
+        run: |
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 12 "https://planpal-backend-latest.onrender.com/api/health?revision=$GITHUB_SHA" |
+              jq -e --arg sha "$GITHUB_SHA" '.status == "ok" and .revision == $sha' >/dev/null; then
+              echo "Render is serving $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Render did not serve the expected revision. Check service events."
+          exit 1

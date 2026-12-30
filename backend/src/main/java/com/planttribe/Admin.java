@@ -105,7 +105,7 @@ class Admin {
 
   @GetMapping("/health")
   Object health() {
-    return Map.of("status", "ok");
+    return Map.of("status", "ok", "revision", System.getenv().getOrDefault("APP_REVISION", "local"));
   }
 
   @GetMapping("/guides")

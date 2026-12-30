@@ -7,6 +7,8 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /app/target/garden-1.0.jar app.jar
+ARG APP_REVISION=local
+ENV APP_REVISION=${APP_REVISION}
 USER 10001
 EXPOSE 8080
 ENTRYPOINT ["java","-jar","app.jar"]
