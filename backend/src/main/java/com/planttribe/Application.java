@@ -111,6 +111,7 @@ public class Application {
             "/api/categories",
             "/api/guides",
             "/api/features",
+            "/health",
             "/api/health"
           )
           .permitAll()

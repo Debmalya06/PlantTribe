@@ -44,6 +44,16 @@ import org.springframework.web.multipart.MultipartFile;
 )
 @AutoConfigureMockMvc
 class GardenTest {
+  @Test
+  void healthChecksArePublic() throws Exception {
+    for (String path : List.of("/health", "/api/health")) {
+      mvc.perform(get(path))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("ok"))
+        .andExpect(jsonPath("$.revision").isString());
+    }
+  }
+
   @org.springframework.test.context.bean.override.mockito.MockitoBean GardenAdvisor advisor;
 
   @Test

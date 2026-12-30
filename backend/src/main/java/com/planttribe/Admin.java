@@ -103,11 +103,6 @@ class Admin {
     audit("Edited guide " + id);
   }
 
-  @GetMapping("/health")
-  Object health() {
-    return Map.of("status", "ok", "revision", System.getenv().getOrDefault("APP_REVISION", "local"));
-  }
-
   @GetMapping("/guides")
   Object guides() {
     return db.rows("select * from guides order by id desc");
