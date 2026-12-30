@@ -39,7 +39,7 @@ class Auth {
   @Autowired
   SecretKeySpec key;
 
-  @Value("${WEB_URL:http://localhost:5173}")
+  @Value("${planttribe.frontend-url}")
   String web;
 
   @Value("${JWT_SECONDS:900}")

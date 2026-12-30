@@ -52,7 +52,7 @@ $maven = (Get-ChildItem "$HOME/.m2/wrapper/dists" -Filter mvn.cmd -Recurse | Sel
 & $maven clean package
 ```
 
-Run the frontend from another terminal as described in the README. Vite proxies /api to http://127.0.0.1:8080. Use API_PROXY for a different proxy destination or VITE_API_BASE_URL for an absolute API URL including /api. Set WEB_URL to the exact browser origin for CORS and account email links. Production uses the prod profile. API_DOCS=true enables OpenAPI there when explicitly required.
+Run the frontend from another terminal as described in the README. Vite proxies /api to http://127.0.0.1:8080 by default; set API_PROXY to override that destination. Production builds use https://planpal-backend-latest.onrender.com/api by default, or VITE_API_BASE_URL can override it with an absolute API URL including /api. Set WEB_URL to the exact frontend browser origin for CORS and account email links; separate multiple allowed origins with commas. Production uses the prod profile. API_DOCS=true enables OpenAPI there when explicitly required.
 
 ## Grant or remove administrator access
 

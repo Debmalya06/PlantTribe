@@ -69,10 +69,15 @@ public class Application {
   @Bean
   SecurityFilterChain security(
     HttpSecurity http,
-    @Value("${WEB_URL:http://localhost:5173}") String url
+    @Value("${planttribe.frontend-url}") String urls
   ) throws Exception {
     var cors = new CorsConfiguration();
-    cors.setAllowedOrigins(List.of(url));
+    cors.setAllowedOrigins(
+      Arrays.stream(urls.split(","))
+        .map(String::trim)
+        .filter(origin -> !origin.isEmpty())
+        .toList()
+    );
     cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
     cors.setAllowedHeaders(List.of("Content-Type", "Authorization"));
     return http

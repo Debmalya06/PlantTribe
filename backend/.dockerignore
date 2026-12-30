@@ -1,4 +1,5 @@
-target
-*.db
-.env
-config/application.properties
+**
+!pom.xml
+!src/
+!src/main/
+!src/main/**

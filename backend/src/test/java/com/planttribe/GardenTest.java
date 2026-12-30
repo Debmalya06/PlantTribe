@@ -34,6 +34,7 @@ import org.springframework.web.multipart.MultipartFile;
     "spring.datasource.username=${TEST_USER:sa}",
     "spring.datasource.password=${TEST_PASSWORD:}",
     "JWT_SECRET=only-for-tests-01234567890123456789",
+    "WEB_URL=http://localhost:5173,https://frontend.example.test",
     "ADMIN_EMAIL=admin@example.org",
     "ADMIN_PASSWORD=fixture-password",
     "RAZORPAY_KEY_ID=rzp_test_local",
@@ -92,6 +93,19 @@ class GardenTest {
     mvc.perform(get("/api/"+path).header("Authorization","Bearer "+owner))
       .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
       .andExpect(jsonPath("$[0].answer").value("Check soil first"));
+  }
+
+  @Test void corsAllowsConfiguredFrontendOriginsForBearerAuth() throws Exception {
+    for (String origin : List.of("http://localhost:5173", "https://frontend.example.test")) {
+      mvc.perform(
+        options("/api/auth/login")
+          .header("Origin", origin)
+          .header("Access-Control-Request-Method", "POST")
+          .header("Access-Control-Request-Headers", "authorization,content-type")
+      )
+        .andExpect(status().isOk())
+        .andExpect(header().string("Access-Control-Allow-Origin", origin));
+    }
   }
   @Autowired DoctorBudget doctorBudget;
 
