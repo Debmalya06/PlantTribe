@@ -27,6 +27,9 @@ class Db {
   @Autowired
   JdbcTemplate sql;
 
+  @Value("${FARMER_ENABLED:false}")
+  boolean farmerEnabled;
+
   @Autowired
   JavaMailSender mail;
 
@@ -53,6 +56,7 @@ class Db {
   }
 
   void role(String role) {
+    if ("FARMER".equals(role) && !farmerEnabled) throw new SecurityException();
     if (
       !role.equals(one("select role from users where id=?", uid()).get("role"))
     ) throw new SecurityException();
@@ -118,6 +122,14 @@ class Db {
 
 @RestControllerAdvice
 class Errors {
+
+  @ExceptionHandler(Images.StorageFailure.class)
+  ResponseEntity<?> storageFailure(Images.StorageFailure e) {
+    org.slf4j.LoggerFactory.getLogger(Images.class).warn(
+      "Photo upload failed ({}): {}", e.getCause().getClass().getSimpleName(), e.getMessage()
+    );
+    return ResponseEntity.status(502).body(Map.of("message", e.getMessage()));
+  }
 
   @ExceptionHandler(IllegalArgumentException.class)
   ResponseEntity<?> invalid(Exception e) {

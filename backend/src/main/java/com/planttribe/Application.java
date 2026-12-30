@@ -105,6 +105,7 @@ public class Application {
             "/api/marketplace/products/*",
             "/api/categories",
             "/api/guides",
+            "/api/features",
             "/api/health"
           )
           .permitAll()

@@ -1,0 +1,43 @@
+{
+  "seed": 427,
+  "tensorflow": "2.21.0",
+  "keras": "3.16.0",
+  "preprocessing": "RGB 224 bilinear/PIL default bicubic, x/127.5-1",
+  "samples": 652,
+  "approved": false,
+  "version": "indoorPilot",
+  "species": [
+    "Money plant",
+    "Snake plant",
+    "Spider plant"
+  ],
+  "health": [
+    "Money plant|bacterial wilt disease",
+    "Money plant|healthy",
+    "Money plant|manganese toxicity",
+    "Snake plant|anthracnose",
+    "Snake plant|healthy",
+    "Snake plant|leaf withering",
+    "Spider plant|fungal leaf spot",
+    "Spider plant|healthy",
+    "Spider plant|leaf tip necrosis"
+  ],
+  "epochs": 12,
+  "allow": {
+    "Money plant": [
+      "Money plant|bacterial wilt disease",
+      "Money plant|healthy",
+      "Money plant|manganese toxicity"
+    ],
+    "Snake plant": [
+      "Snake plant|anthracnose",
+      "Snake plant|healthy",
+      "Snake plant|leaf withering"
+    ],
+    "Spider plant": [
+      "Spider plant|fungal leaf spot",
+      "Spider plant|healthy",
+      "Spider plant|leaf tip necrosis"
+    ]
+  }
+}

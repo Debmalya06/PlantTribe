@@ -14,7 +14,7 @@ test("sticky header, theme, library photos and admin entry", async ({
     .toBe(0);
   await expect(page.locator("h1")).toHaveCSS("cursor", "default");
   await page.goto("/explore");
-  await expect(page.locator(".library img")).toHaveCount(23);
+  await expect(page.locator(".library img")).toHaveCount(50);
   await page.locator(".library img").evaluateAll((imgs) =>
     Promise.all(
       imgs.map((i) => {
@@ -26,13 +26,14 @@ test("sticky header, theme, library photos and admin entry", async ({
   await page.getByRole("button", { name: "Fruits" }).click();
   await expect(page.locator(".library img")).toHaveCount(7);
   await page.getByLabel("Search plant library").fill("mango");
-  await expect(page.locator(".library h3")).toHaveText("Mango");
+  await expect(page.locator(".library .guide-tile strong")).toHaveText("Mango");
   await page.goto("/doctor");
   await expect(page.getByText(/A plant health tool/)).toBeVisible();
   await page.goto("/about");
   await expect(page.getByText("Administrators")).toBeVisible();
   await page.goto("/register");
-  await page.locator("select").selectOption("ADMIN");
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/admin\/login$/);
   await expect(
     page.getByRole("heading", { name: "Admin sign in" }),
   ).toBeVisible();

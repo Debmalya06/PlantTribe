@@ -1,5 +1,9 @@
 # Plant library photography
 
+The 50 Explore guides each have two photos. The 77 additional local images are CC0 or CC BY from iNaturalist. See [per-image credits and original links](../frontend/src/plantPhotos.json) and the footer of each guide. The numbered Unsplash covers are credited below.
+
+Regional selection draws on [Matir Katha](https://matirkatha.com/) and [Mukti Green](https://muktigreen.in/) in Kolkata. Availability is not a popularity ranking. Care references include [Maryland Extension on indoor fertiliser](https://www.extension.umd.edu/resource/fertilizer-indoor-plants), [Minnesota Extension on containers](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/fertilizing-and-watering-container-plants) and [NC State on hibiscus](https://plants.ces.ncsu.edu/plants/hibiscus-rosa-sinensis/common-name/hibiscus/).
+
 Local cropped photographs from [Unsplash](https://unsplash.com/license). Numbers match frontend/public/plants. The About page uses [a grower watering crops](https://images.unsplash.com/photo-1589923188900-85dae523342b).
 
 - 0 · [Apple](https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6)

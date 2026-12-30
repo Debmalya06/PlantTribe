@@ -16,6 +16,7 @@ services:
   ai:
     build: ./ai-service
     environment:
+      LOCAL_MODEL_VERSION: ${LOCAL_MODEL_VERSION:-v1}
       AI_TOKEN: ${AI_TOKEN:-}
     volumes:
       - ./ai-service/models:/app/models:ro
@@ -27,6 +28,7 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      FARMER_ENABLED: ${FARMER_ENABLED:-false}
       DB_URL: jdbc:mysql://mysql:3306/PlantTribeDB?allowPublicKeyRetrieval=true&useSSL=false
       AI_URL: http://ai:8000
       DB_USER: ${DB_USER:-planttribe}
@@ -37,6 +39,9 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      PLANT_ID_API_KEY: ${PLANT_ID_API_KEY:-}
+      PLANT_ID_CREDIT_LIMIT: ${PLANT_ID_CREDIT_LIMIT:-0}
+      PLANT_ID_USER_LIMIT: ${PLANT_ID_USER_LIMIT:-10}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_SECRET: ${RAZORPAY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}

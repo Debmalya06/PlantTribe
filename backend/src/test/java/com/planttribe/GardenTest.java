@@ -27,6 +27,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 @SpringBootTest(
   properties = {
+    "FARMER_ENABLED=true",
+    "PLANT_ID_CREDIT_LIMIT=4",
+    "PLANT_ID_USER_LIMIT=2",
     "spring.datasource.url=${TEST_DATABASE:jdbc:h2:mem:test;MODE=MySQL;DATABASE_TO_LOWER=TRUE}",
     "spring.datasource.username=${TEST_USER:sa}",
     "spring.datasource.password=${TEST_PASSWORD:}",
@@ -40,6 +43,93 @@ import org.springframework.web.multipart.MultipartFile;
 )
 @AutoConfigureMockMvc
 class GardenTest {
+  @org.springframework.test.context.bean.override.mockito.MockitoBean GardenAdvisor advisor;
+
+  @Test
+  @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="test.freeRouter", matches="true")
+  void liveChatHistory() throws Exception {
+    var settings = new Properties();
+    try (var stream = java.nio.file.Files.newInputStream(java.nio.file.Path.of("../config/application.properties"))) {
+      settings.load(stream);
+    }
+    var live = new GardenAdvisor(settings.getProperty("LLM_API_KEY",""),"openrouter/free","openrouter");
+    org.mockito.Mockito.when(advisor.enabled()).thenReturn(live.enabled());
+    org.mockito.Mockito.when(advisor.reply(org.mockito.ArgumentMatchers.anyList()))
+      .thenAnswer(call -> live.reply(call.getArgument(0)));
+    String owner = user("chatfixture","GARDENER");
+    String base = "ai/conversations";
+    String path = base+"/"+json.readTree(send(base,owner,"{}",200)).get("id")+"/messages";
+    send(path,owner,"{\"question\":\"Why are my plant’s leaves turning yellow?\"}",200);
+    mvc.perform(get("/api/"+path).header("Authorization","Bearer "+owner))
+      .andExpect(status().isOk()).andExpect(jsonPath("$[0].answer").isNotEmpty());
+  }
+
+  @Test void privateGardenChat() throws Exception {
+    org.mockito.Mockito.when(advisor.provider()).thenReturn("Test provider");
+    String owner = user("chatowner","GARDENER"), other = user("chatother","GARDENER");
+    String plant = send("plants",owner,"{\"name\":\"Rose\",\"plantingDate\":\"2025-01-01\",\"currentStage\":\"FLOWERING\",\"plantType\":\"FLOWERING\"}",200);
+    String body = "{\"plantId\":"+json.readTree(plant).get("id")+"}";
+    String base = "ai/conversations";
+    send(base,other,body,404);
+    String path = base+"/"+json.readTree(send(base,owner,body,200)).get("id")+"/messages";
+    String question = "{\"question\":\"When should I water?\"}";
+    send(path,other,question,404);
+    mvc.perform(get("/api/"+path).header("Authorization","Bearer "+other)).andExpect(status().isNotFound());
+    send(path,owner,question,503);
+    String list = "{\"question\":\"my current plannts\"}";
+    String general = base+"/"+json.readTree(send(base,owner,"{}",200)).get("id")+"/messages";
+    String separate = base+"/"+json.readTree(send(base,other,"{}",200)).get("id")+"/messages";
+    org.junit.jupiter.api.Assertions.assertTrue(send(general,owner,list,200).contains("Rose"));
+    org.junit.jupiter.api.Assertions.assertTrue(send(separate,other,list,200).contains("No plants saved"));
+    org.mockito.Mockito.when(advisor.enabled()).thenReturn(true);
+    org.mockito.Mockito.when(advisor.reply(org.mockito.ArgumentMatchers.anyList())).thenAnswer(call -> {
+      org.junit.jupiter.api.Assertions.assertTrue(call.getArgument(0).toString().contains("Rose"));
+      return "Check soil first";
+    });
+    send(path,owner,question,200);
+    mvc.perform(get("/api/"+base).header("Authorization","Bearer "+owner))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.threads[1].title").value("When should I water?"));
+    mvc.perform(get("/api/"+path).header("Authorization","Bearer "+owner))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+      .andExpect(jsonPath("$[0].answer").value("Check soil first"));
+  }
+  @Autowired DoctorBudget doctorBudget;
+
+  @Test void automaticDoctorWithoutCloud() throws Exception {
+    var token = user("doctorlocal", "GARDENER");
+    var image = new java.awt.image.BufferedImage(150,150,1);
+    var random = new Random(12);
+    for (int y=0;y<150;y++)
+      for (int x=0;x<150;x++) image.setRGB(x,y,random.nextInt());
+    var out = new java.io.ByteArrayOutputStream();
+    javax.imageio.ImageIO.write(image,"png",out);
+    mvc.perform(multipart("/api/diagnose-plant").file("file",out.toByteArray())
+      .file("leaf",out.toByteArray()).header("Authorization","Bearer "+token))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.cloud").value("not_requested"))
+      .andExpect(jsonPath("$.candidates").isArray())
+      .andExpect(jsonPath("$.candidates").isEmpty())
+      .andExpect(jsonPath("$.health").value("inconclusive"));
+  }
+
+  @Test void atomicReservation() throws Exception {
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+    try {
+      var one = pool.submit(() -> doctorBudget.reserve(901, "same"));
+      var two = pool.submit(() -> doctorBudget.reserve(901, "same"));
+      var results = Arrays.asList(one.get(), two.get());
+      assertTrue(results.contains(null));
+      assertTrue(results.contains("pending"));
+      doctorBudget.complete(901, "same", "{}");
+      assertEquals("{}", doctorBudget.reserve(901, "same"));
+      assertEquals("user_budget", doctorBudget.reserve(901, "another"));
+      assertNull(doctorBudget.reserve(902, "same"));
+      doctorBudget.complete(902, "same", "outage");
+      assertEquals("budget", doctorBudget.reserve(902, "same"));
+      assertEquals("budget", doctorBudget.reserve(903, "third"));
+    } finally {
+      pool.shutdownNow();
+    }
+  }
 
   @Autowired
   MockMvc mvc;

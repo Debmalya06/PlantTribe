@@ -7,6 +7,7 @@ test("a farmer can apply, receive feedback, reapply and gain access after approv
     !process.env.ISOLATED_E2E || !process.env.QA_ADMIN_PASSWORD,
     "Requires an isolated administrator fixture",
   );
+  test.skip(process.env.FARMER_ENABLED !== "true", "Requires Farmer features");
   const member = await browser.newPage();
   const admin = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -33,7 +34,8 @@ test("a farmer can apply, receive feedback, reapply and gain access after approv
     await page.locator("form > button").click();
   }
   await member.goto("/admin");
-  await expect(member).toHaveURL(/apply-admin$/);
+  await expect(member.locator("h1")).toHaveText("Access denied");
+  await member.goto("/apply-admin");
   await member.locator("textarea").fill("Help review plant listings");
   await member.getByText("Submit application").click();
   await expect(member.getByText("Pending review")).toBeVisible();

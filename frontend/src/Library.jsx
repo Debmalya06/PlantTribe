@@ -1,210 +1,107 @@
-import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Search, Sun } from "lucide-react";
-const library = [
-  [
-    "Fruits",
-    "0",
-    "Apple",
-    "Malus domestica",
-    "Cool winters",
-    "Choose a variety suited to your winter temperatures. Check whether it needs a second variety for pollination.",
-  ],
-  [
-    "Fruits",
-    "1",
-    "Strawberry",
-    "Fragaria × ananassa",
-    "Cool, mild weather",
-    "Keep the crown just above the soil. Mulch under the berries and pick when red all over.",
-  ],
-  [
-    "Fruits",
-    "2",
-    "Mango",
-    "Mangifera indica",
-    "Warm, frost-free climates",
-    "Give the tree space and well-drained soil. Water young trees deeply during dry spells.",
-  ],
-  [
-    "Fruits",
-    "3",
-    "Banana",
-    "Musa spp.",
-    "Warm, humid weather",
-    "Choose a sheltered spot with rich soil. Mulch the roots and keep the soil moist through active growth.",
-  ],
-  [
-    "Fruits",
-    "5",
-    "Orange",
-    "Citrus × sinensis",
-    "Mild winters",
-    "Keep the root crown above the soil line. Water deeply and let the surface begin to dry between waterings.",
-  ],
-  [
-    "Fruits",
-    "10",
-    "Watermelon",
-    "Citrullus lanatus",
-    "Hot summers",
-    "Allow room for trailing vines. Keep moisture even as fruit develops and look for a creamy yellow ground spot at harvest.",
-  ],
-  [
-    "Fruits",
-    "38",
-    "Pear",
-    "Pyrus communis",
-    "Cool winters",
-    "Check local chilling requirements and choose a compatible pollinator. Train young branches while they are flexible.",
-  ],
-  [
-    "Vegetables",
-    "6",
-    "Tomato",
-    "Solanum lycopersicum",
-    "Warm season",
-    "Stake tall varieties early. Water at soil level and keep moisture consistent while fruit develops.",
-  ],
-  [
-    "Vegetables",
-    "7",
-    "Carrot",
-    "Daucus carota",
-    "Cool season",
-    "Sow directly into loose, stone-free soil. Keep the surface damp until germination and thin crowded seedlings.",
-  ],
-  [
-    "Vegetables",
-    "8",
-    "Cauliflower",
-    "Brassica oleracea var. botrytis",
-    "Cool season",
-    "Grow in fertile soil with steady moisture. Harvest the head while the florets are still tightly packed.",
-  ],
-  [
-    "Vegetables",
-    "9",
-    "Bell pepper",
-    "Capsicum annuum",
-    "Warm season",
-    "Wait for warm nights before transplanting. Support heavy branches and cut peppers from the plant with clean snips.",
-  ],
-  [
-    "Vegetables",
-    "12",
-    "Potato",
-    "Solanum tuberosum",
-    "Mild weather",
-    "Start with certified seed potatoes. Mound soil around emerging stems to keep developing tubers covered.",
-  ],
-  [
-    "Vegetables",
-    "28",
-    "Onion",
-    "Allium cepa",
-    "Variety-dependent season",
-    "Choose a variety matched to local day length. Plant shallowly and ease off watering as the tops fall over.",
-  ],
-  [
-    "Indoor plants",
-    "23",
-    "Rubber plant",
-    "Ficus elastica",
-    "Bright indirect light",
-    "Use an airy potting mix. Let the top few centimetres dry, then water thoroughly and drain the saucer.",
-  ],
-  [
-    "Indoor plants",
-    "33",
-    "Monstera",
-    "Monstera deliciosa",
-    "Bright filtered light",
-    "Give climbing stems a support and use a loose mix. Water once the top layer dries.",
-  ],
-  [
-    "Indoor plants",
-    "34",
-    "Peace lily",
-    "Spathiphyllum spp.",
-    "Filtered light",
-    "Keep the mix lightly moist. Check drainage if the leaves droop while the soil is still wet.",
-  ],
-  [
-    "Indoor plants",
-    "36",
-    "Golden pothos",
-    "Epipremnum aureum",
-    "Indirect light",
-    "Let the surface dry between waterings. Trim just above a node to encourage fuller growth.",
-  ],
-  [
-    "Indoor plants",
-    "17",
-    "Ginseng ficus",
-    "Ficus microcarpa",
-    "Bright filtered light",
-    "Keep away from cold drafts. Water the root ball when the surface starts to dry and allow it to drain.",
-  ],
-  [
-    "Flowering plants",
-    "21",
-    "Rose",
-    "Rosa spp.",
-    "Mild to warm conditions",
-    "Give stems space for airflow. Water the root zone and remove fallen leaves to limit black spot.",
-  ],
-  [
-    "Flowering plants",
-    "45",
-    "Sunflower",
-    "Helianthus annuus",
-    "Warm season",
-    "Sow directly after frost risk passes. Leave room for large roots and support tall varieties in windy places.",
-  ],
-  [
-    "Flowering plants",
-    "44",
-    "Lavender",
-    "Lavandula spp.",
-    "Sunny, dry conditions",
-    "Choose a free-draining bed. Let soil dry between waterings and trim green shoots after flowering.",
-  ],
-  [
-    "Flowering plants",
-    "18",
-    "California poppy",
-    "Eschscholzia californica",
-    "Mild, sunny weather",
-    "Sow directly in a well-drained spot. Avoid disturbing the taproot and water sparingly once established.",
-  ],
-  [
-    "Succulents",
-    "32",
-    "Gasteria",
-    "Gasteria spp.",
-    "Bright filtered light",
-    "Use a gritty potting mix and a drainage hole. Wait until the mix dries before watering again.",
-  ],
-];
+import { useState, useEffect, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Search, Sun, ArrowUpRight, ChevronLeft, ChevronRight, X, Droplets, Sprout } from "lucide-react";
+import { aliases, notes, routine } from "./plantGuides";
+import { library, filters, profile } from "./catalog";
+import { session } from "./ui";
+import photos from "./plantPhotos.json";
+import "./library.css";
+function gallery(id) {
+  return /^\d+$/.test(id) ? [{file:id+".jpg"}, ...photos[id]] : photos[id];
+}
+
+function PlantGuide({plant, dismiss}) {
+  const [type,id,name,latin,light,care] = plant;
+  const [water,feed] = routine(id,type);
+  const {pilot,manual} = profile(plant);
+  const user=session();
+  const add="/plants/new?guide="+id;
+  const dialog = useRef(null);
+  const [index, show] = useState(0);
+  const images = gallery(id);
+  const move = step => show(n => (n+step+images.length)%images.length);
+  useEffect(() => {
+    const el = dialog.current;
+    const previous = document.body.style.overflow;
+    el.showModal();
+    document.body.style.overflow = "hidden";
+    return () => { el.close(); document.body.style.overflow = previous; };
+  }, []);
+  return <dialog ref={dialog} className="plant-reader" aria-labelledby="guide-name"
+    onCancel={dismiss} onClick={e => { if(e.target===dialog.current) dismiss(); }}
+    onKeyDown={e => {
+      if (e.key==="ArrowLeft") move(-1);
+      if (e.key==="ArrowRight") move(1);
+    }}>
+    <div className="reader-frame">
+      <button className="bare guide-close" aria-label="Close plant guide" onClick={dismiss}><X /></button>
+      <div className="reader-scroll">
+        <div className="guide-gallery">
+          <img key={index} src={"/plants/"+images[index].file} alt={name+" · view "+(index+1)} />
+          <div className="guide-controls">
+            <button className="bare" aria-label="Previous photo" onClick={()=>move(-1)}><ChevronLeft /></button>
+            <span aria-live="polite">{index+1} / {images.length}</span>
+            <button className="bare" aria-label="Next photo" onClick={()=>move(1)}><ChevronRight /></button>
+          </div>
+        </div>
+        <article>
+          <small>{type}</small>
+          <h2 id="guide-name">{name}</h2>
+          <em>{latin}</em>
+          {aliases[id] && <div className="local-names">{aliases[id]}</div>}
+          {user?.role!=="ADMIN" && <Link className="btn guide-add" to={user ? add : "/login"}
+            state={user ? undefined : {next:add}}>{user ? "Add to My Garden" : "Sign in to add to My Garden"}</Link>}
+          <p>{notes[id] || care}</p>
+          <h3><Sun /> Growing conditions</h3>
+          <p>{light}. {notes[id] ? care : "Use a pot with drainage holes or a well-drained bed. Keep roots out of standing water during the monsoon."}</p>
+          <h3><Droplets /> When to water</h3>
+          <p>{water}</p>
+          <h3><Sprout /> Feeding</h3>
+          <p>{feed}</p>
+          <h3>Plant Doctor coverage</h3>
+          <p>{pilot ? "Included in the experimental local model. Recognition can vary." : "No automatic local identification."}
+            {" "}{manual ? "Manual crop check available." : ""}</p>
+          <p>{pilot?.length || manual?.length ? "Local health labels · "+(manual || pilot).join(", ").replaceAll("_"," ")
+            : "No local health labels for this plant."}</p>
+          {user && user.role!=="ADMIN" && <Link className="btn outline" to="/doctor">Open Plant Doctor</Link>}
+          <footer>Photography · {images.map((photo,n) => photo.link
+            ? <span key={n}><a href={photo.link} target="_blank" rel="noreferrer">Photo {n+1}</a> {photo.credit} </span>
+            : <span key={n}>Unsplash · </span>)}
+            {images.some(photo=>photo.credit?.includes("CC BY")) &&
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY terms</a>}
+          </footer>
+        </article>
+      </div>
+    </div>
+  </dialog>;
+}
 export const categories = [
   "Indoor plants",
   "Fruits",
   "Vegetables",
   "Flowering plants",
   "Succulents",
+  "Herbs",
 ];
 export function Explore() {
-  const [params, setParams] = useSearchParams(),
-    [q, search] = useState("");
-  const group = params.get("type") || params.get("q") || "All";
+  const [params, setParams] = useSearchParams();
+  const q=params.get("q") || "";
+  const active=library.find(([,id])=>id===params.get("guide"));
+  function update(key,value) {
+    const next=new URLSearchParams(params);
+    if (value) next.set(key,value);
+    else next.delete(key);
+    setParams(next,{replace:true,preventScrollReset:true});
+  }
+  const group = params.get("type") || "All";
   const visible = library.filter(
-    ([type, , name, latin, season, care]) =>
+    ([type, id, name, latin, season, care]) =>
       (group === "All" || type === group) &&
-      [name, latin, season, care, type]
+      Object.keys(filters).every(key=>!params.get(key) || profile([type,id,name])[key].includes(params.get(key))) &&
+      [name, latin, season, care, type, aliases[id]]
         .join(" ")
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
+        .normalize().toLowerCase()
+        .includes(q.trim().normalize().toLowerCase()),
   );
   return (
     <>
@@ -218,7 +115,7 @@ export function Explore() {
           aria-label="Search plant library"
           placeholder="Search by name or growing conditions"
           value={q}
-          onChange={(e) => search(e.target.value)}
+          onChange={(e) => update("q",e.target.value)}
         />
       </label>
       <div className="row choices">
@@ -227,11 +124,21 @@ export function Explore() {
             key={type}
             aria-pressed={group === type}
             className={type === group ? "" : "outline"}
-            onClick={() => setParams(type === "All" ? {} : { type })}
+            onClick={() => update("type",type==="All" ? "" : type)}
           >
             {type}
           </button>
         ))}
+      </div>
+      <div className="guide-filters">
+        {Object.entries(filters).map(([key,[label,...options]])=>
+          <label key={key}>{label}
+            <select value={params.get(key)||""} onChange={e=>update(key,e.target.value)}>
+              <option value="">Any</option>
+              {options.map(option=><option key={option}>{option}</option>)}
+            </select>
+          </label>)}
+        <button className="bare" onClick={()=>setParams({},{replace:true})}>Clear filters</button>
       </div>
       <p aria-live="polite">
         {visible.length
@@ -239,19 +146,19 @@ export function Explore() {
           : "No matches. Try another category or search term."}
       </p>
       <div className="library">
-        {visible.map(([type, id, name, latin, season, care]) => (
-          <article key={id}>
-            <img src={"/plants/" + id + ".jpg"} loading="lazy" alt={name} />
+        {visible.map(plant => {
+          const [type,id,name,latin,season]=plant;
+          return <button key={id} className="bare guide-tile" aria-haspopup="dialog"
+            aria-label={"Open "+name+" care guide"} onClick={()=>update("guide",id)}>
+            <span className="guide-cover"><img src={"/plants/"+gallery(id)[0].file} loading="lazy" alt="" /></span>
             <small>{type}</small>
-            <h3>{name}</h3>
+            <strong>{name}<ArrowUpRight aria-hidden="true"/></strong>
             <em>{latin}</em>
-            <h4>
-              <Sun /> {season}
-            </h4>
-            <p>{care}</p>
-          </article>
-        ))}
+            <span className="guide-light"><Sun size={17}/>{season}</span>
+          </button>;
+        })}
       </div>
+      {active && <PlantGuide key={active[1]} plant={active} dismiss={()=>update("guide","")} />}
     </>
   );
 }

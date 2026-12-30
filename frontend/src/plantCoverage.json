@@ -1,0 +1,114 @@
+{
+  "pilot": {
+    "African violet": [],
+    "Aglaonema": [],
+    "Aloe vera": [],
+    "Anthurium": [],
+    "Boston fern": [],
+    "Chrysanthemum": [],
+    "Cyclamen": [],
+    "Daffodil": [],
+    "Daylily": [],
+    "Dieffenbachia": [],
+    "Heartleaf philodendron": [],
+    "Holiday cactus": [],
+    "Jade": [],
+    "Marigold": [
+      "alternaria leaf blight",
+      "healthy",
+      "pest damage"
+    ],
+    "Monstera": [],
+    "Moth orchid": [],
+    "Parlor palm": [],
+    "Peace lily": [],
+    "Poinsettia": [],
+    "Pothos": [],
+    "Rose": [
+      "botrytis blight",
+      "healthy",
+      "pest damage",
+      "rose mosaic virus"
+    ],
+    "Snake plant": [
+      "anthracnose",
+      "healthy",
+      "leaf withering"
+    ],
+    "Spider plant": [
+      "fungal leaf spot",
+      "healthy",
+      "leaf tip necrosis"
+    ],
+    "Tulip": [],
+    "ZZ plant": []
+  },
+  "manual": {
+    "Apple": [
+      "Apple scab",
+      "Black rot",
+      "Cedar apple rust",
+      "healthy"
+    ],
+    "Blueberry": [
+      "healthy"
+    ],
+    "Cherry (including sour)": [
+      "Powdery mildew",
+      "healthy"
+    ],
+    "Corn (maize)": [
+      "Cercospora leaf spot Gray leaf spot",
+      "Common rust ",
+      "Northern Leaf Blight",
+      "healthy"
+    ],
+    "Grape": [
+      "Black rot",
+      "Esca (Black Measles)",
+      "Leaf blight (Isariopsis Leaf Spot)",
+      "healthy"
+    ],
+    "Orange": [
+      "Haunglongbing (Citrus greening)"
+    ],
+    "Peach": [
+      "Bacterial spot",
+      "healthy"
+    ],
+    "Pepper, bell": [
+      "Bacterial spot",
+      "healthy"
+    ],
+    "Potato": [
+      "Early blight",
+      "Late blight",
+      "healthy"
+    ],
+    "Raspberry": [
+      "healthy"
+    ],
+    "Soybean": [
+      "healthy"
+    ],
+    "Squash": [
+      "Powdery mildew"
+    ],
+    "Strawberry": [
+      "Leaf scorch",
+      "healthy"
+    ],
+    "Tomato": [
+      "Bacterial spot",
+      "Early blight",
+      "Late blight",
+      "Leaf Mold",
+      "Septoria leaf spot",
+      "Spider mites Two-spotted spider mite",
+      "Target Spot",
+      "Tomato Yellow Leaf Curl Virus",
+      "Tomato mosaic virus",
+      "healthy"
+    ]
+  }
+}

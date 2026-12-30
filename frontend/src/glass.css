@@ -1,0 +1,88 @@
+/* Shared surfaces. Keep the background visible without filtering the text. */
+:root {
+  --pane: #f5f8f1;
+  --veil: #fafbf6;
+  --rim: #ffffffd9;
+  --glint: #ffffffa6;
+  --depth: 0 1px 3px #173f3012, 0 12px 36px #173f3010;
+  --wash: radial-gradient(ellipse 64% 72% at 2% 14%, #bbd9c3a1, transparent),
+    radial-gradient(ellipse 55% 68% at 99% 75%, #acd8cf8c, transparent),
+    radial-gradient(ellipse 54% 55% at 74% 5%, #f3dfb480, transparent);
+}
+:root[data-theme="dark"] {
+  --pane: #1b352c;
+  --veil: #142b23;
+  --rim: #c9ffdf30;
+  --glint: #e2ffeb16;
+  --depth: 0 2px 6px #0002, 0 16px 44px #0003;
+  --wash: radial-gradient(ellipse 64% 74% at 0 12%, #29654899, transparent),
+    radial-gradient(ellipse 64% 75% at 100% 77%, #1d565888, transparent),
+    radial-gradient(ellipse 43% 55% at 76% 0, #68582d52, transparent);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not all and (prefers-reduced-transparency: reduce) {
+    :root {
+      --pane: color-mix(in srgb, var(--ivory) 58%, transparent);
+      --veil: color-mix(in srgb, var(--ivory) 84%, transparent);
+      --frost: blur(24px) saturate(145%);
+    }
+    :root[data-theme="dark"] {
+      --pane: rgb(29 56 47 / 65%);
+      --veil: rgb(16 38 31 / 86%);
+    }
+  }
+}
+body::before {
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:var(--wash);
+}
+body header {
+  background:transparent;border:0;box-shadow:none;
+}
+body header::before {
+  content:"";position:absolute;inset:8px 14px;z-index:-1;
+  border-radius:24px;pointer-events:none;
+}
+body header::before, body .workspace .sidebar, body .chat-panel,
+body dialog.plant-reader, body header .profile > div, body header nav.open,
+body .care-layout .month, body .taskForm {
+  background:linear-gradient(145deg,var(--glint),transparent 36%),var(--pane);
+  border:1px solid var(--rim);
+  box-shadow:inset 0 1px var(--glint),var(--depth);
+  -webkit-backdrop-filter:var(--frost,none);
+  backdrop-filter:var(--frost,none);
+}
+body header::before, body .chat-panel, body header .profile > div,
+body dialog.plant-reader, body header nav.open {background-color:var(--veil);background-image:linear-gradient(155deg,var(--glint),transparent 28%)}
+body header .profile > div, body header nav.open {border-radius:18px; margin-top:6px}
+body .workspace .sidebar {
+  margin:6px 0 0 14px;top:94px;max-height:calc(100dvh - 112px);
+  padding:14px 10px;border-radius:24px;scrollbar-width:thin;
+  scrollbar-color:var(--sage) transparent;
+}
+body .workspace .sidebar a {border-radius:14px;padding:12px 15px}
+body .sidebar a:not(.active):hover {background:color-mix(in srgb,var(--sage) 22%,transparent)}
+body .sidebar a.active {box-shadow:inset 0 1px 1px #fff4,0 4px 10px #153d3021}
+body .care-layout .month,body .taskForm {border-radius:20px}
+.care-totals button.bare:not(:hover):not([aria-pressed=true]) {
+  background:var(--pane);border-color:var(--rim);box-shadow:var(--depth)
+}
+body .chat-panel {border-radius:26px;box-shadow:inset 0 1px var(--glint),0 12px 52px #041d1938}
+.chat-panel .chat-title {
+  background:linear-gradient(120deg,#0f352af5,#235a49db);
+  border-bottom:1px solid var(--rim);
+}
+.chat-panel .chat-write {background:var(--pane);box-shadow:inset 0 1px 3px #052c2214}
+body button.chat-launch, [data-theme="dark"] body button.chat-launch:not(.bare,.outline) {
+  color:#f4fff6;border:1px solid #e7fff8a6;
+  background:linear-gradient(145deg,#44816df5,#103c30ef 70%);
+  box-shadow:inset 0 2px 3px #fff5,inset 0 -2px 4px #06201442,0 6px 22px #082c2652;
+}
+@media(max-width:700px) {
+  body header::before {inset:4px 5px;border-radius:18px}
+  body header nav.open {left:2%;width:96%;margin:0}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  body::before {display:none}
+  body dialog.plant-reader::backdrop {backdrop-filter:none}
+}

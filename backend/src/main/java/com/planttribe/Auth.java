@@ -45,6 +45,11 @@ class Auth {
   @Value("${JWT_SECONDS:900}")
   long ttl;
 
+  @GetMapping("/features")
+  Map<String, Boolean> features() {
+    return Map.of("farmerEnabled", db.farmerEnabled);
+  }
+
   record Registration(
     @Pattern(regexp = "[a-zA-Z0-9_]{3,50}") @NotNull String username,
     @NotBlank @Email String email,
@@ -52,7 +57,7 @@ class Auth {
     @NotBlank String lastName,
     @Pattern(regexp = "[+0-9 -]{0,24}") String phoneNumber,
     String password,
-    @NotNull @Pattern(regexp = "FARMER|GARDENER") String role
+    @Pattern(regexp = "FARMER|GARDENER") String role
   ) {}
 
   @PostMapping("/auth/register")
@@ -65,7 +70,9 @@ class Auth {
     u.firstName = r.firstName;
     u.lastName = r.lastName;
     u.phoneNumber = r.phoneNumber;
-    u.role = r.role;
+    boolean farmer = "FARMER".equals(r.role);
+    check(!farmer || db.farmerEnabled, "Farmer registration is disabled");
+    u.role = farmer ? "FARMER" : "GARDENER";
     u.password = encoder.encode(r.password);
     users.saveAndFlush(u);
     return session(u);

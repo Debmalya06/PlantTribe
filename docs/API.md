@@ -8,7 +8,8 @@ Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) or [OpenAPI JSON]
 | Profile | GET and PUT /me, POST /me/image, GET and POST /addresses, DELETE /addresses/{id} |
 | Plants | POST and GET /plants, GET /plants/search?query=, GET, PUT and DELETE /plants/{id} |
 | Care | POST /plants/{id}/care, GET /activity and /reminders |
-| Plant Doctor | POST /diagnose and /diagnose-image, optionally prefixed with /plants/{id}. GET /doctor/status |
+| Plant Doctor | POST /diagnose and /diagnose-image, optionally prefixed with /plants/{id}. For photos, send multipart fields `file` and `crop`. Use an exact crop name from GET /doctor/status (`crops`). Unsupported, uncertain and mismatched results return 400 without saving a diagnosis. |
+| Automatic photo check | POST /diagnose-plant or /plants/{id}/diagnose-plant with multipart `file`, optional `leaf`, and `consent` (false by default). Only true permits fallback to Plant.id. GET /doctor/status reports `plantId`, `speciesReady`, `healthReady`, and legacy `available`. |
 | Media | POST /plants/{id}/image and /marketplace/products/{id}/image. Use multipart field file |
 | Catalogue | GET /categories and /guides, POST /reports/{id} |
 | Admin | GET /admin. POST /admin/users/{id}, /admin/products/{id}, /admin/reports/{id}. POST and DELETE categories and guides under /admin. PUT /admin/guides/{id} |
@@ -34,7 +35,7 @@ The following paths are relative to /api/marketplace.
 | Checkout | GET /checkout, POST /orders/create with addressId, GET /orders/my-orders and /orders/{id}, POST /orders/{id}/cancel |
 | Payments | POST /payments/create-order with orderId, POST /payments/verify with Razorpay response fields, POST /payments/webhook with raw body and X-Razorpay-Signature, GET /payments/{orderId} |
 
-Registration requires username, firstName, lastName, email, password and role (GARDENER or FARMER). phoneNumber is optional. Login uses username and password. Refresh takes refreshToken. Plant and product reads support page starting at 0 and size up to 500.
+Registration requires username, firstName, lastName, email and password. phoneNumber is optional. Omit role for GARDENER. Explicit GARDENER is accepted for older clients. ADMIN is always rejected. FARMER requires FARMER_ENABLED=true. Invalid roles return 400. Public GET /api/features returns only the farmerEnabled boolean. Disabled seller operations return 403 for signed-in Farmers. Login uses username and password. Refresh takes refreshToken. Plant and product reads support page starting at 0 and size up to 500.
 
 Example plant body
 

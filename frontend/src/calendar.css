@@ -1,0 +1,47 @@
+.care-filters,.care-totals,.care-layout {display:grid;gap:16px;margin:24px 0}
+.care-filters {grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end}
+.care-filters label {margin:0;min-width:0}
+.care-filters select {width:100%;min-width:0}
+.care-totals {grid-template-columns:repeat(3,minmax(0,1fr))}
+.care-totals button.bare {
+  display:grid;grid-template-columns:auto 1fr auto;
+  align-items:center;text-align:left;gap:12px;
+  border:1px solid var(--line);border-radius:14px;padding:16px;
+  color:var(--forest);background:transparent;transition:background .18s,transform .18s
+}
+.care-totals strong {font:600 30px/1 "Fraunces Variable",serif}
+.care-totals button:first-child svg {color:#bf7138}
+.care-totals button.bare[aria-pressed=true],.care-totals button.bare:hover {
+  color:var(--forest);background:color-mix(in srgb,var(--green) 14%,var(--ivory));border-color:var(--green)
+}
+.care-layout {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:clamp(20px,3vw,48px)}
+.care-layout .month h3 {margin:0;font-size:clamp(18px,2vw,26px)}
+.care-layout .month .bare {width:42px;padding:0}
+.care-layout .dates {grid-template-columns:repeat(7,minmax(0,1fr))}
+.care-layout .dates button {min-width:0;flex-direction:column;gap:2px;padding:0;min-height:56px}
+.care-layout .dates button[data-overdue=true] b {background:#f9cebb;color:#682f17}
+.care-layout .dates button:focus-visible,.care-totals button:focus-visible {outline:3px solid var(--amber);outline-offset:2px}
+.care-layout .calendarNote {font-size:14px}
+.care-agenda .choices {margin-top:0;gap:10px}
+.care-agenda .choices .row {gap:4px}
+.care-agenda .choices button {padding:8px 10px}
+.care-agenda h2 {font-size:clamp(26px,2.4vw,34px);margin:20px 0}
+.care-agenda .agenda-day {font:600 15px "DM Sans Variable",sans-serif;color:var(--green);margin:26px 0 2px}
+.care-agenda .todo {display:grid;gap:12px;padding:16px 0;grid-template-columns:minmax(0,1fr)}
+.care-agenda .todo .row:first-child {display:grid;grid-template-columns:38px minmax(0,1fr);justify-content:start;overflow-wrap:anywhere}
+.care-agenda .todo .row:last-child {font-size:14px;gap:10px}
+.care-agenda .todo button:not(.checkTask) {padding:7px 12px;min-height:38px;font-size:14px}
+.care-agenda .todo details[open] {width:100%}
+.care-agenda .todo form {margin-top:8px}
+@media(max-width:1130px) {
+  .care-layout {grid-template-columns:minmax(0,1fr)}
+  .care-totals button.bare {display:flex;flex-direction:column;gap:6px;text-align:center;padding:12px 4px}
+}
+@media(max-width:580px) {
+  .care-filters,.care-totals {gap:6px;margin:16px 0}
+  .care-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .care-filters select {padding:9px;font-size:14px}
+  .care-totals button.bare {font-size:13px}
+  .care-layout .dates button {min-height:46px}
+  .care-agenda .choices button {padding:8px;font-size:13px}
+}

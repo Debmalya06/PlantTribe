@@ -1,5 +1,8 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { CalendarDays, CalendarClock, CircleAlert, ChevronLeft, ChevronRight } from "lucide-react";
+import "./calendar.css";
+import { Link, useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
+import { library, gardenDefaults, findGuide } from "./catalog";
 import { act, Form, useData, Upload, Cards, Pager, notify } from "./ui";
 const types = ["FLOWERING", "VEGETABLE", "HERB", "FRUIT", "SUCCULENT", "OTHER"],
   stages = ["SEEDLING", "VEGETATIVE", "FLOWERING", "FRUITING", "DORMANT"];
@@ -95,7 +98,12 @@ export function History({ id, doctor }) {
             {new Date(x.createdAt).toLocaleString()} · {x.name}
           </small>
           <h3>{x.kind}</h3>
-          {x.details}
+          {x.kind === "Diagnosis" && x.details?.startsWith("Model prediction") ? (
+            <details>
+              <summary>Earlier prediction without a crop check. It may identify the wrong plant.</summary>
+              {x.details}
+            </details>
+          ) : x.details}
           {x.imageUrl && (
             <img className="thumb" alt={x.kind} src={x.imageUrl} />
           )}
@@ -105,6 +113,9 @@ export function History({ id, doctor }) {
   );
 }
 export function Plant() {
+  const [params]=useSearchParams();
+  const guide=library.find(([,key])=>key===params.get("guide"));
+  const route=useLocation();
   const { id } = useParams(),
     fresh = id === "new",
     url = "/plants/" + id,
@@ -121,15 +132,16 @@ export function Plant() {
     return (
       <>
         <h1>{fresh ? "Add plant" : "Edit plant"}</h1>
-        <p>Enter watering frequency and fertiliser interval in days.</p>
+        {fresh && guide && <p>From Explore · {guide[2]}. Choose the planting date, stage and location for your plant.</p>}
+        <p>Leave intervals and harvest date blank to skip automatic reminders. Entering an interval in days schedules that task when you save.</p>
         <Form
           key={id}
           fields={fields}
-          initial={p || {}}
+          initial={fresh ? {...gardenDefaults(guide), ...route.state?.plantDraft} : p}
           onSave={(data) =>
             act(fresh ? "/plants" : url, data, fresh ? "post" : "put", (r) => {
               E(false);
-              nav("/plants/" + r.id);
+              nav("/plants/" + r.id, {state:{offerReminder:fresh}});
             })
           }
         />
@@ -138,6 +150,14 @@ export function Plant() {
   return (
     <>
       <h1>{p.name}</h1>
+      {route.state?.offerReminder && <aside className="care-offer">
+        <h2>Plan the first check-in</h2>
+        <p>Choose a date to check the soil. This optional check is only added when you save the reminder.</p>
+        <div className="row">
+          <Link className="btn" to={"/calendar?plant="+id}>Review reminder</Link>
+          <button className="outline" onClick={()=>nav(url,{replace:true,state:null})}>Not now</button>
+        </div>
+      </aside>}
       <div className="feature">
         <div>
           {p.imageUrl && <img src={p.imageUrl} alt={p.name} />}
@@ -148,6 +168,8 @@ export function Plant() {
             {p.plantType} · {p.currentStage}
           </small>
           <p>{p.description}</p>
+          {p.careInstructions && <p className="saved-care">{p.careInstructions}</p>}
+          {p.fertilizerSchedule && <p>{p.fertilizerSchedule}</p>}
           <p>
             Planted {p.plantingDate} ·{" "}
             {Math.floor((Date.now() - Date.parse(p.plantingDate)) / 86400000)}{" "}
@@ -158,7 +180,6 @@ export function Plant() {
               "Water every " + p.wateringFrequency + " days. "}
             {p.fertilizerDays &&
               "Fertilise every " + p.fertilizerDays + " days. "}
-            {p.fertilizerSchedule} {p.careInstructions}
           </p>
           {p.expectedHarvestDate && <p>Harvest {p.expectedHarvestDate}</p>}
           <div className="row">
@@ -218,10 +239,12 @@ function pretty(
     timeZone: "UTC",
   });
 }
-function Planner({ all, day, choose, period, change, me, now }) {
+function Planner({ all, filtered, filters, setFilters, day, choose, period, change, me, now, children }) {
+  const [params, setParams]=useSearchParams();
+  const target=params.get("plant");
   const plants = useData("/plants?size=500");
-  const [editing, setEdit] = useState(false),
-    [kind, K] = useState("Water"),
+  const [editing, setEdit] = useState(Boolean(target)),
+    [kind, K] = useState(target ? "Custom" : "Water"),
     [busy, B] = useState(false);
   const start = day.slice(0, 7) + "-01",
     first = new Date(start),
@@ -229,12 +252,33 @@ function Planner({ all, day, choose, period, change, me, now }) {
   const move = (n) =>
     iso(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + n, 1)));
   const days = new Date(shift(move(1), -1)).getUTCDate();
+  const counts = new Map();
+  filtered.forEach(t=>counts.set(t.due,(counts.get(t.due)||0)+1));
+  const grid=useRef(null), focusDate=useRef(false);
+  useEffect(()=>{
+    if(focusDate.current) grid.current?.querySelector('[tabindex="0"]')?.focus();
+    focusDate.current=false;
+  },[day]);
+  function navigate(event) {
+    const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
+    if(!delta)return;
+    event.preventDefault();
+    focusDate.current=true;
+    choose(shift(day,delta));
+    change("Day");
+  }
+  const summaries=[
+    ["Overdue",CircleAlert, t=>t.due<now],
+    ["Due today",CalendarDays,t=>t.due===now],
+    ["Next 7 days",CalendarClock,t=>t.due>now && t.due<=shift(now,7)]
+  ];
   async function add(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
       id = f.get("plant"),
       due = f.get("date"),
       task = kind === "Custom" ? f.get("custom").trim() : kind;
+    if (!plants.some(p=>String(p.id)===id)) return notify("Choose a plant from your garden");
     if (!task) return notify("Enter a task name");
     const old = all.find(
       (t) => t.plantId == id && t.kind.toLowerCase() === task.toLowerCase(),
@@ -259,6 +303,8 @@ function Planner({ all, day, choose, period, change, me, now }) {
     });
     B(false);
     if (ok) {
+      setFilters({plant:"",kind:""});
+      if (target) setParams({},{replace:true});
       choose(due);
       change("Day");
       setEdit(false);
@@ -269,7 +315,10 @@ function Planner({ all, day, choose, period, change, me, now }) {
     <>
       <div className="row between">
         <h1>Care calendar</h1>
-        <button onClick={() => setEdit(!editing)} aria-expanded={editing}>
+        <button onClick={() => {
+          if (target && editing) setParams({},{replace:true});
+          setEdit(!editing);
+        }} aria-expanded={editing}>
           {editing ? "Cancel" : "+ Add reminder"}
         </button>
       </div>
@@ -278,7 +327,8 @@ function Planner({ all, day, choose, period, change, me, now }) {
           <form className="taskForm" onSubmit={add}>
             <label>
               Plant
-              <select name="plant" required>
+              <select name="plant" required defaultValue={target||plants[0].id}>
+                {target && !plants.some(p=>String(p.id)===target) && <option value={target} disabled>Choose a plant</option>}
                 {plants.map((p) => (
                   <option value={p.id} key={p.id}>
                     {p.name}
@@ -299,7 +349,7 @@ function Planner({ all, day, choose, period, change, me, now }) {
             {kind === "Custom" && (
               <label>
                 Task name
-                <input name="custom" required maxLength={100} />
+                <input name="custom" required maxLength={100} defaultValue={target ? "Check soil moisture" : ""} />
               </label>
             )}
             <label>
@@ -309,7 +359,7 @@ function Planner({ all, day, choose, period, change, me, now }) {
                 key={day}
                 type="date"
                 required
-                defaultValue={day}
+                defaultValue={target ? shift(now,1) : day}
               />
             </label>
             <button disabled={busy}>Save reminder</button>
@@ -320,43 +370,54 @@ function Planner({ all, day, choose, period, change, me, now }) {
             care task.
           </p>
         ))}
-      <p className="calendarNote">
-        In-app reminders · {me.timezone} ·{" "}
-        <Link to="/settings">
-          {me.emailAlerts && me.verified
-            ? "Manage email reminders"
-            : "Set up email reminders"}
-        </Link>
-      </p>
+      <div className="care-filters">
+        <label>Filter by plant
+          <select value={filters.plant} onChange={e=>setFilters({...filters,plant:e.target.value})}>
+            <option value="">All plants</option>
+            {plants.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+        <label>Filter by task
+          <select value={filters.kind} onChange={e=>setFilters({...filters,kind:e.target.value})}>
+            <option value="">All tasks</option>
+            {[...new Set([...all.map(t=>t.kind),filters.kind].filter(Boolean))].sort().map(k=><option key={k}>{k}</option>)}
+          </select>
+        </label>
+        {(filters.plant || filters.kind) && <button className="bare" onClick={()=>setFilters({plant:"",kind:""})}>Clear filters</button>}
+      </div>
+      <div className="care-totals">
+        {summaries.map(([title,Icon,matches])=>
+          <button className="bare" key={title} aria-pressed={period===title || (title==="Due today" && period==="Day" && day===now)}
+            onClick={()=>{choose(now);change(title==="Due today"?"Day":title)}}>
+            <Icon size={20} aria-hidden="true"/><span>{title}</span>
+            <strong>{filtered.filter(matches).length}</strong>
+          </button>)}
+      </div>
+      <div className="care-layout">
+      <div>
       <div className="month">
-        <div className="between">
-          <button
-            className="bare"
-            aria-label="Previous month"
-            onClick={() => choose(move(-1))}
-          >
-            ‹
+        <div className="row between">
+          <button className="bare" aria-label="Previous month" onClick={()=>{choose(move(-1));change("Month")}}>
+            <ChevronLeft />
           </button>
-          <h3>{pretty(day, { month: "long", year: "numeric" })}</h3>
-          <button
-            className="bare"
-            aria-label="Next month"
-            onClick={() => choose(move(1))}
-          >
-            ›
+          <h3 aria-live="polite">{pretty(day, { month: "long", year: "numeric" })}</h3>
+          <button className="bare" aria-label="Next month" onClick={()=>{choose(move(1));change("Month")}}>
+            <ChevronRight />
           </button>
         </div>
-        <div className="dates">
+        <div className="dates" ref={grid} onKeyDown={navigate}>
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((x) => (
             <span key={x}>{x}</span>
           ))}
           {Array.from({ length: days }, (_, i) => {
             let d = shift(start, i),
-              count = all.filter((t) => t.due === d).length;
+              count = counts.get(d)||0;
             return (
               <button
                 style={i === 0 ? { gridColumnStart: offset + 1 } : undefined}
                 key={d}
+                tabIndex={day===d?0:-1}
+                data-overdue={count>0 && d<now}
                 aria-current={d === now ? "date" : undefined}
                 aria-pressed={day === d}
                 aria-label={d + ", " + count + " tasks"}
@@ -372,6 +433,14 @@ function Planner({ all, day, choose, period, change, me, now }) {
           })}
         </div>
       </div>
+      <p className="calendarNote">
+        {me.timezone || "Asia/Kolkata"} ·{" "}
+        <Link to="/settings">
+          {me.emailAlerts && me.verified ? "Manage email reminders" : "Set up email reminders"}
+        </Link>
+      </p>
+      </div>
+      <section className="care-agenda">
       <div className="row between choices">
         <button
           className="outline"
@@ -383,7 +452,7 @@ function Planner({ all, day, choose, period, change, me, now }) {
           Today
         </button>
         <div className="row">
-          {["Day", "Week", "Month"].map((r) => (
+          {["Day", "Week", "Month", "Agenda"].map((r) => (
             <button
               className={period === r ? "" : "outline"}
               aria-pressed={period === r}
@@ -394,6 +463,9 @@ function Planner({ all, day, choose, period, change, me, now }) {
             </button>
           ))}
         </div>
+      </div>
+      {children}
+      </section>
       </div>
     </>
   );
@@ -406,6 +478,9 @@ export function Tasks({ overview = false, notifications = false }) {
     day = selected || now,
     [period, change] = useState("Day");
   const compact = overview || notifications;
+  const [filters,setFilters]=useState({plant:"",kind:""});
+  const filtered=all.filter(t=>(!filters.plant || String(t.plantId)===filters.plant) &&
+    (!filters.kind || t.kind===filters.kind));
   const from =
     period === "Month"
       ? day.slice(0, 7) + "-01"
@@ -416,36 +491,41 @@ export function Tasks({ overview = false, notifications = false }) {
     period === "Month"
       ? shift(from, 32).slice(0, 7) + "-01"
       : shift(from, period === "Week" ? 7 : 1);
-  const tasks = all.filter((t) =>
-    compact ? t.due <= now : t.due < end && (t.due >= from || day === now),
-  );
-  return (
+  const tasks = filtered.filter(t=>{
+    if(compact) return t.due<=now;
+    if(period==="Overdue")return t.due<now;
+    if(period==="Next 7 days")return t.due>now && t.due<=shift(now,7);
+    if(period==="Agenda")return true;
+    return t.due>=from && t.due<end;
+  }).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name));
+  const list = (
     <>
-      {!compact && (
-        <Planner {...{ all, day, choose, period, change, me, now }} />
-      )}
-      <h2>
+      <h2 aria-live="polite">
         {overview
           ? "Due today and overdue"
           : notifications
             ? "Notifications"
-            : "To do · " +
+            : period==="Agenda" ? "All scheduled tasks"
+            : ["Overdue","Next 7 days"].includes(period) ? period : "To do · " +
               (period === "Day"
                 ? pretty(day)
                 : period === "Week"
                   ? pretty(from) + " – " + pretty(shift(end, -1))
                   : pretty(day, { month: "long" }))}
       </h2>
-      {!tasks.length && <p>No care tasks due in this period.</p>}
-      {tasks.map((t) => {
+      {!tasks.length && <p>{filters.kind || filters.plant ? "No matching tasks. Try clearing the filters." : "No care tasks due in this period."}</p>}
+      {tasks.map((t,i) => {
         const path = "/plants/" + t.plantId + "/care";
         const update = (due) =>
           act(path, { kind: t.kind, due }, "post", () => {
             notify(due ? "Rescheduled for " + due : "Completed · " + t.kind);
-            if (due && !compact) choose(due);
+            if (due && !compact) {choose(due);change("Day");}
           });
         return (
-          <article className="line between todo" key={t.id}>
+          <div key={t.id}>
+          {!compact && period!=="Day" && tasks[i-1]?.due!==t.due &&
+            <h3 className="agenda-day">{pretty(t.due,{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</h3>}
+          <article className="line between todo">
             <div className="row">
               <button
                 className="outline checkTask"
@@ -489,14 +569,32 @@ export function Tasks({ overview = false, notifications = false }) {
               </details>
             </div>
           </article>
+          </div>
         );
       })}
     </>
   );
+  return compact ? list : <Planner {...{all,filtered,filters,setFilters,day,choose,period,change,me,now}}>{list}</Planner>;
+}
+function ConfirmedLinks({chosen, linked}) {
+  const guide=findGuide(chosen);
+  const draft=guide ? undefined : {plantDraft:{name:chosen.common||chosen.scientific,
+    description:chosen.scientific||"",plantType:"OTHER",currentStage:"VEGETATIVE"}};
+  return <div className="row">
+    <Link className="btn outline" to={guide ? "/explore?guide="+guide[1] :
+      "/explore?q="+encodeURIComponent(chosen.common||chosen.scientific)}>{guide ? "View plant guide" : "Search library"}</Link>
+    {linked ? <Link className="btn" to={"/plants/"+linked}>Back to my plant</Link> :
+      <Link className="btn" state={draft} to={"/plants/new"+(guide ? "?guide="+guide[1] : "")}>Add to My Garden</Link>}
+  </div>;
 }
 export function Doctor() {
   const status = useData("/doctor/status", {}),
     plants = useData("/plants?size=500"),
+    [cropName, setCropName] = useState(""),
+    [leaf, setLeaf] = useState(null),
+    [consent, setConsent] = useState(false),
+    [photoResult, setPhotoResult] = useState(""),
+    [selected, selectCandidate] = useState(null),
     [id, I] = useState(new URLSearchParams(location.search).get("plant") || ""),
     [file, F] = useState(null),
     [src, S] = useState(""),
@@ -508,6 +606,40 @@ export function Doctor() {
     return () => URL.revokeObjectURL(u);
   }, [file]);
   const url = id ? "/plants/" + id + "/diagnose" : "/diagnose";
+  const manual = Boolean(cropName);
+  function resetPhotoResult() {
+    selectCandidate(null);
+    setConsent(false);
+    setPhotoResult("");
+  }
+  async function analyse() {
+    B(true);
+    resetPhotoResult();
+    try {
+      const data = new FormData();
+      data.append("file", file, "leaf.jpg");
+      if (manual) data.append("crop", cropName);
+      else {
+        data.append("consent", String(consent));
+        if (leaf) data.append("leaf", leaf);
+      }
+      await act(url + (manual ? "-image" : "-plant"), data, "post",
+        (result) => setPhotoResult(result));
+    } finally {
+      B(false);
+    }
+  }
+  async function confirmPlant() {
+    if (selected === null || busy) return;
+    B(true);
+    try {
+      const chosen = photoResult.candidates[selected];
+      await act(url + "-plant/confirm", { token: photoResult.token, index: selected }, "post",
+        (result) => setPhotoResult({ ...result, chosen, source: photoResult.source }));
+    } finally {
+      B(false);
+    }
+  }
   function crop() {
     let img = document.querySelector("#preview"),
       size = Math.min(img.naturalWidth, img.naturalHeight),
@@ -532,12 +664,17 @@ export function Doctor() {
     <>
       <h1>Plant Doctor</h1>
       <p>
-        Predictions are limited to supported crops. A result cannot confirm
-        disease or identify an unsupported plant.
+        Start with a clear photo of the whole plant in natural light. Add a close-up if you see damage.
       </p>
       <label>
         Save with plant
-        <select value={id} onChange={(e) => I(e.target.value)}>
+        <select value={id} disabled={busy} onChange={(e) => {
+          resetPhotoResult();
+          I(e.target.value);
+          setCropName("");
+          F(null);
+          setLeaf(null);
+        }}>
           <option value="">No plant selected</option>
           {plants.map((p) => (
             <option key={p.id} value={p.id}>
@@ -548,11 +685,12 @@ export function Doctor() {
       </label>
       <div className="feature">
         <div>
-          <h2>Leaf photo</h2>
-          {status.available === false && (
+          <h2>Whole plant</h2>
+          {status.speciesReady === false && (
             <p>
-              Image analysis is unavailable. Describe symptoms to use the care
-              rules.
+              Automatic local identification is unavailable.
+              {status.available && " You can still check a known crop."}
+              {status.plantId ? " Optional cloud analysis is available." : " You can describe symptoms below."}
             </p>
           )}
           {[false, true].map((c) => (
@@ -562,28 +700,124 @@ export function Doctor() {
                 type="file"
                 accept="image/png,image/jpeg"
                 capture={c ? "environment" : undefined}
-                onChange={(e) => F(e.target.files[0])}
+                disabled={busy}
+                onChange={(e) => {
+                  resetPhotoResult();
+                  F(e.target.files[0]);
+                  setLeaf(null);
+                  setCropName("");
+                  e.target.value = "";
+                }}
               />
             </label>
           ))}
           {file && (
             <>
-              <img id="preview" alt="Leaf preview" src={src} />
+              <img id="preview" alt="Plant preview" src={src} />
+              {!manual && (
+                <label>
+                  Affected leaf from the same plant (optional)
+                  <input type="file" accept="image/png,image/jpeg" disabled={busy}
+                    onChange={(e) => {
+                      resetPhotoResult();
+                      setLeaf(e.target.files[0]);
+                      e.target.value = "";
+                    }} />
+                  {leaf && leaf.name}
+                </label>
+              )}
+              {leaf && <button disabled={busy} onClick={() => {
+                setLeaf(null);
+                resetPhotoResult();
+              }}>Remove close-up</button>}
+              {status.available && (
+                <details>
+                  <summary>{manual ? "Known crop · " + cropName : "Already know the crop?"}</summary>
+                  <label>
+                    Legacy crop check (uses the first photo and stores it when Cloudinary is enabled)
+                    <select value={cropName} disabled={busy} onChange={(e) => {
+                      resetPhotoResult();
+                      setLeaf(null);
+                      setCropName(e.target.value);
+                    }}>
+                      <option value="">Automatic identification</option>
+                      {status.crops?.map((name) => <option key={name}>{name}</option>)}
+                    </select>
+                  </label>
+                </details>
+              )}
+              {!manual && status.experimental && (
+                <p>Experimental local model runs first. Check the plant name before acting on any health suggestion.</p>
+              )}
+              {!manual && status.plantId && (
+                <label>
+                  <input type="checkbox" checked={consent} disabled={busy}
+                    onChange={(e) => setConsent(e.target.checked)} />
+                  If the local check is inconclusive or unavailable, send these photos to
+                  Kindwise Plant.id for this analysis only. Uses up to two credits.
+                </label>
+              )}
+              {!manual && !status.speciesReady && (
+                <p role="status" id="analysis-requirements">
+                  {status.plantId
+                    ? consent
+                      ? "This check will use Plant.id because local identification is unavailable."
+                      : "Allow photo sharing above to enable Plant.id for this check."
+                    : status.available
+                      ? "Only known crops can be checked right now. Choose a crop only if it matches your plant. For jade or other unlisted plants, use Check symptoms. Automatic checks require an approved local model or Plant.id with a key and credit budget."
+                      : "Photo checks are unavailable. Try Check symptoms or check the AI service connection."}
+                </p>
+              )}
               <div className="row">
-                <button onClick={crop}>Square crop</button>
+                <button disabled={busy} onClick={() => { resetPhotoResult(); crop(); }}>Square crop</button>
                 <button
-                  disabled={busy || !status.available}
-                  onClick={async () => {
-                    B(true);
-                    let d = new FormData();
-                    d.append("file", file, "leaf.jpg");
-                    await act(url + "-image", d);
-                    B(false);
-                  }}
+                  aria-describedby={!manual && !status.speciesReady ? "analysis-requirements" : undefined}
+                  disabled={busy || (!manual && !status.speciesReady && !(status.plantId && consent))}
+                  onClick={analyse}
                 >
-                  Analyse photo
+                  {busy ? "Analysing…" : manual ? "Check known crop" : "Analyse plant"}
                 </button>
               </div>
+              {Array.isArray(photoResult.candidates) && photoResult.candidates.length > 0 &&
+                photoResult.token && photoResult.candidates.every(c => c && typeof c === "object") ? (
+                <fieldset className="plant-options" disabled={busy}>
+                  <legend>Which plant is yours?</legend>
+                  <p>{photoResult.source === "local" ? "Experimental local model" : "Plant.id"}
+                    {" · "}{photoResult.reliable ? "Choose a match to see the health check." : "Uncertain match. Confirm only if you recognise the plant."}</p>
+                  {photoResult.limitations && <p>{photoResult.limitations}</p>}
+                  {photoResult.cloud === "cached" && photoResult.candidates[0].score == null &&
+                    <p>This older result has no saved scores or alternatives. Use a new photo for a fresh ranking.</p>}
+                  {photoResult.candidates.map((c, i) => (
+                    <label key={i} className="plant-option">
+                      <input type="radio" name="plant-match" checked={selected === i}
+                        onChange={() => selectCandidate(i)} />
+                      <span><strong>{c.common || "Common name unavailable"}</strong>
+                        <em>{c.scientific || "Scientific name unavailable"}</em></span>
+                      <span>{c.score == null ? "Score unavailable" : (c.score*100).toFixed(1)+"%"}</span>
+                    </label>
+                  ))}
+                  <p>Confidence scores are estimates. A different choice won’t inherit the first plant’s diagnosis.</p>
+                  <div className="row">
+                    <button disabled={selected === null || busy} onClick={confirmPlant}>Confirm plant</button>
+                    <button className="outline" onClick={() => {
+                      resetPhotoResult();
+                      setPhotoResult({details:"No match saved. Choose a different photo or describe the symptoms."});
+                    }}>None of these</button>
+                  </div>
+                </fieldset>
+              ) : photoResult && (
+                <section role="status">
+                  {photoResult.chosen && <small>{photoResult.source}
+                    {photoResult.chosen.score != null && " · "+(photoResult.chosen.score*100).toFixed(1)+"% confidence"}</small>}
+                  <p>{photoResult.details || "No reliable match found. Try a clearer whole-plant photo."}</p>
+                  {photoResult.chosen && <ConfirmedLinks chosen={photoResult.chosen} linked={id}/>}
+                  {photoResult.limitations && <p>{photoResult.limitations}</p>}
+                  {photoResult.species && <small>Identification by {photoResult.idSource}
+                    {photoResult.condition && ` · Health check by ${photoResult.healthSource}`}</small>}
+                  {photoResult.cloud === "not_requested" && status.plantId &&
+                    <p>To try Plant.id, allow photo sharing and analyse again.</p>}
+                </section>
+              )}
             </>
           )}
         </div>

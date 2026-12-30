@@ -29,6 +29,12 @@ class Garden {
   @Autowired
   Images images;
 
+  @Autowired
+  PlantConfirmation confirmations;
+
+  @Autowired
+  Doctor doctor;
+
   record Plant(
     @NotBlank @Size(max = 120) String name,
     String description,
@@ -275,13 +281,39 @@ class Garden {
     return Map.of("details", result);
   }
 
-  @PostMapping({ "/plants/{id}/diagnose-image", "/diagnose-image" })
-  Object analyze(
+  @PostMapping({ "/plants/{id}/diagnose-plant", "/diagnose-plant" })
+  Object identify(
     @PathVariable(required = false) Long id,
+    @RequestParam(defaultValue = "false") boolean consent,
+    @RequestParam(required = false) MultipartFile leaf,
     @RequestParam MultipartFile file
   ) throws Exception {
     if (id != null) plant(id);
-    var result = images.predict(file);
+    var photos = new ArrayList<byte[]>();
+    photos.add(doctor.photo(file));
+    if (leaf != null) photos.add(doctor.photo(leaf));
+    var result = doctor.analyse(uid(), photos, consent);
+    return confirmations.preview(uid(), id, result);
+  }
+
+  record Selection(String token, @NotNull Integer index) {}
+
+  @PostMapping({ "/plants/{id}/diagnose-plant/confirm", "/diagnose-plant/confirm" })
+  Object confirmPlant(@PathVariable(required=false) Long id, @Valid @RequestBody Selection choice) {
+    if (id != null) plant(id);
+    var result = confirmations.confirm(uid(),id,choice.token(),choice.index());
+    log(id,"Diagnosis",result.get("details"),null);
+    return result;
+  }
+
+  @PostMapping({ "/plants/{id}/diagnose-image", "/diagnose-image" })
+  Object analyze(
+    @PathVariable(required = false) Long id,
+    @RequestParam(defaultValue = "") String crop,
+    @RequestParam MultipartFile file
+  ) throws Exception {
+    if (id != null) plant(id);
+    var result = images.predict(file, crop);
     String url = images.cloud.isBlank() ? null : images.upload(file);
     log(id, "Diagnosis", result, url);
     return Map.of("details", result);

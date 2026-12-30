@@ -1,0 +1,189 @@
+{
+  "validation": 74,
+  "test": 208,
+  "gate": [
+    0.7,
+    0.35
+  ],
+  "median_ms": 153.74085000075866,
+  "raw_top1": 0.5480769230769231,
+  "abstained": 90,
+  "correct": 85,
+  "per_class": {
+    "African violet": {
+      "n": 3,
+      "correct": 3,
+      "predicted": 8,
+      "precision": 0.375,
+      "recall": 1.0
+    },
+    "Aglaonema": {
+      "n": 20,
+      "correct": 4,
+      "predicted": 8,
+      "precision": 0.5,
+      "recall": 0.2
+    },
+    "Aloe vera": {
+      "n": 3,
+      "correct": 2,
+      "predicted": 7,
+      "precision": 0.2857142857142857,
+      "recall": 0.6666666666666666
+    },
+    "Anthurium": {
+      "n": 2,
+      "correct": 0,
+      "predicted": 0,
+      "precision": null,
+      "recall": 0.0
+    },
+    "Boston fern": {
+      "n": 18,
+      "correct": 8,
+      "predicted": 9,
+      "precision": 0.8888888888888888,
+      "recall": 0.4444444444444444
+    },
+    "Chrysanthemum": {
+      "n": 8,
+      "correct": 5,
+      "predicted": 5,
+      "precision": 1.0,
+      "recall": 0.625
+    },
+    "Cyclamen": {
+      "n": 20,
+      "correct": 12,
+      "predicted": 13,
+      "precision": 0.9230769230769231,
+      "recall": 0.6
+    },
+    "Daffodil": {
+      "n": 6,
+      "correct": 3,
+      "predicted": 3,
+      "precision": 1.0,
+      "recall": 0.5
+    },
+    "Daylily": {
+      "n": 11,
+      "correct": 7,
+      "predicted": 8,
+      "precision": 0.875,
+      "recall": 0.6363636363636364
+    },
+    "Dieffenbachia": {
+      "n": 11,
+      "correct": 5,
+      "predicted": 8,
+      "precision": 0.625,
+      "recall": 0.45454545454545453
+    },
+    "Heartleaf philodendron": {
+      "n": 10,
+      "correct": 0,
+      "predicted": 0,
+      "precision": null,
+      "recall": 0.0
+    },
+    "Holiday cactus": {
+      "n": 2,
+      "correct": 0,
+      "predicted": 0,
+      "precision": null,
+      "recall": 0.0
+    },
+    "Jade": {
+      "n": 4,
+      "correct": 2,
+      "predicted": 7,
+      "precision": 0.2857142857142857,
+      "recall": 0.5
+    },
+    "Marigold": {
+      "n": 0,
+      "correct": 0,
+      "predicted": 0,
+      "precision": null,
+      "recall": null
+    },
+    "Monstera": {
+      "n": 23,
+      "correct": 5,
+      "predicted": 5,
+      "precision": 1.0,
+      "recall": 0.21739130434782608
+    },
+    "Moth orchid": {
+      "n": 3,
+      "correct": 3,
+      "predicted": 4,
+      "precision": 0.75,
+      "recall": 1.0
+    },
+    "Parlor palm": {
+      "n": 10,
+      "correct": 2,
+      "predicted": 2,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    "Peace lily": {
+      "n": 5,
+      "correct": 4,
+      "predicted": 5,
+      "precision": 0.8,
+      "recall": 0.8
+    },
+    "Poinsettia": {
+      "n": 12,
+      "correct": 8,
+      "predicted": 9,
+      "precision": 0.8888888888888888,
+      "recall": 0.6666666666666666
+    },
+    "Pothos": {
+      "n": 14,
+      "correct": 1,
+      "predicted": 2,
+      "precision": 0.5,
+      "recall": 0.07142857142857142
+    },
+    "Rose": {
+      "n": 0,
+      "correct": 0,
+      "predicted": 1,
+      "precision": 0.0,
+      "recall": null
+    },
+    "Snake plant": {
+      "n": 7,
+      "correct": 3,
+      "predicted": 3,
+      "precision": 1.0,
+      "recall": 0.42857142857142855
+    },
+    "Spider plant": {
+      "n": 9,
+      "correct": 6,
+      "predicted": 7,
+      "precision": 0.8571428571428571,
+      "recall": 0.6666666666666666
+    },
+    "Tulip": {
+      "n": 5,
+      "correct": 2,
+      "predicted": 3,
+      "precision": 0.6666666666666666,
+      "recall": 0.4
+    },
+    "ZZ plant": {
+      "n": 2,
+      "correct": 0,
+      "predicted": 1,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  }
+}

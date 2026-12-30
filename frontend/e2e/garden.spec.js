@@ -16,6 +16,7 @@ test("public layout", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 test("garden and grower marketplace", async ({ browser }) => {
+  test.skip(process.env.FARMER_ENABLED !== "true", "Requires Farmer features");
   const stamp = Date.now();
   async function join(role) {
     let p = await browser.newPage();

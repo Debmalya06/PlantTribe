@@ -1,0 +1,388 @@
+button.chat-launch,
+.chat-panel {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 24;
+  box-shadow:
+    0 12px 44px #061f1933,
+    0 2px 8px #061f1924;
+}
+button.chat-launch,
+.garden-chat .chat-write button,
+.garden-chat .chat-title button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  color: var(--ivory);
+  background: var(--forest);
+  min-height: 0;
+}
+button.chat-launch {
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--ivory);
+  transition: transform 0.18s;
+}
+.chat-mark {
+  width: 32px;
+  height: 32px;
+}
+.chat-launch .chat-mark {
+  width: 37px;
+  height: 37px;
+}
+.chat-panel {
+  width: min(432px, calc(100vw - 36px));
+  height: min(684px, calc(100dvh - 44px));
+  background: var(--ivory);
+  color: var(--forest);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  transform-origin: bottom right;
+  box-sizing: border-box;
+}
+.chat-panel[hidden] {
+  display: none;
+}
+.garden-chat {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}
+.chat-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #193d32;
+  color: #f1faeb;
+  padding: 12px 16px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.garden-chat .chat-title button {
+  color: inherit;
+  background: #ffffff14;
+}
+.garden-chat .chat-title button:hover {
+  background: #ffffff30;
+}
+.garden-chat :is(select, textarea) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  font-size: 14px;
+  min-height: 0;
+  box-sizing: border-box;
+}
+.chat-log {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  min-height: 0;
+  font-size: 15px;
+}
+.garden-chat article {
+  margin-bottom: 18px;
+}
+.garden-chat .chat-log p {
+  white-space: pre-wrap;
+  margin: 5px 0 16px;
+  line-height: 1.5;
+  font-size: 15px;
+}
+.garden-chat form {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding: 8px 16px 12px;
+  margin: 0;
+}
+.chat-write {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--sage);
+  border-radius: 16px;
+  padding: 6px 10px;
+}
+.chat-write:focus-within {
+  border-color: var(--green);
+}
+.garden-chat .chat-write textarea {
+  border: 0;
+  background: transparent;
+  resize: none;
+  color: inherit;
+  line-height: 1.4;
+  font-size: 16px;
+  outline: none;
+}
+.garden-chat .chat-write button {
+  flex: none;
+}
+.garden-chat form p {
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 8px 0 0;
+}
+@media (max-width: 500px) {
+  .chat-panel {
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    height: min(680px, calc(100dvh - 16px));
+  }
+}
+@media (max-height: 510px) {
+  .chat-panel {
+    overflow: auto;
+  }
+  .garden-chat {
+    min-height: 460px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-launch:hover {
+    transform: translateY(-3px);
+  }
+  .chat-panel:not([hidden]) {
+    animation: chat-open 0.18s ease-out;
+  }
+  @keyframes chat-open {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+  }
+}
+[data-theme="dark"] .garden-chat .chat-title button {
+  background: #ffffff14;
+  color: white;
+}
+.garden-chat .chat-title {
+  gap: 3px;
+  padding: 13px 12px;
+}
+.chat-title span {
+  margin: 0 auto 0 6px;
+  letter-spacing: -0.03em;
+  font-size: 17px;
+}
+.chat-title .chat-mark {
+  width: 28px;
+}
+.garden-chat .chat-title button {
+  background: transparent;
+}
+.chat-context,
+.chat-context label,
+.chat-wait,
+.reply-label,
+.chat-inventory li a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-context {
+  padding: 9px 17px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.chat-context label {
+  position: relative;
+  margin: 0;
+  flex: 1;
+}
+.chat-context label svg {
+  position: absolute;
+  right: 2px;
+  pointer-events: none;
+}
+.garden-chat .chat-context select {
+  background: transparent;
+  color: inherit;
+  padding: 7px 22px 7px 0;
+  border: 0;
+  appearance: none;
+  font-weight: 600;
+}
+.chat-context select option {
+  background: var(--ivory);
+  color: var(--forest);
+}
+.chat-context button.bare {
+  margin-left: auto;
+  flex: none;
+  font-size: 13px;
+  color: var(--green);
+  min-height: 32px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+}
+.chat-context button:hover,
+.copy-reply:hover {
+  text-decoration: underline;
+}
+.chat-log {
+  position: relative;
+  padding: 18px 20px;
+  scrollbar-width: thin;
+}
+.chat-welcome {
+  display: flex;
+  align-items: end;
+  padding: 20px;
+  min-height: 142px;
+  border-radius: 18px;
+  background:
+    linear-gradient(105deg, #092c22f5, #12322880),
+    url("/plants/fern-0.jpg") center/cover;
+}
+.garden-chat .chat-welcome h2 {
+  color: #fff;
+  font-size: clamp(24px, 6vw, 31px);
+  line-height: 1.09;
+  letter-spacing: -0.035em;
+  max-width: 15ch;
+  margin: 0;
+}
+.chat-starters {
+  margin: 12px 2px 0;
+}
+.chat-starters button.bare,
+.chat-archive button.bare {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 0;
+  gap: 13px;
+  padding: 14px 3px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  min-height: 46px;
+  color: var(--forest);
+}
+.chat-starters button.bare:hover,
+.chat-archive button.bare:hover,
+.chat-archive button[aria-current="true"] {
+  color: var(--green);
+  background: color-mix(in srgb, var(--sage) 14%, transparent);
+}
+.chat-starters svg,
+.chat-context svg,
+.chat-inventory svg {
+  color: var(--green);
+  width: 17px;
+}
+.chat-starters svg:last-child,
+.chat-archive svg,
+.chat-inventory svg:last-child {
+  margin-left: auto;
+}
+.garden-chat .chat-log .chat-question {
+  margin: 0 0 18px auto;
+  padding: 11px 15px;
+  width: fit-content;
+  max-width: 87%;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--forest);
+  color: var(--ivory);
+}
+.reply-label,
+.chat-wait {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 650;
+}
+.reply-label svg {
+  width: 23px;
+  height: 23px;
+}
+.garden-chat .chat-answer p {
+  margin: 8px 0 4px;
+  line-height: 1.65;
+}
+.chat-answer button.copy-reply {
+  color: var(--green);
+  font-size: 12px;
+  gap: 6px;
+  min-height: 32px;
+}
+.copy-reply svg {
+  width: 14px;
+}
+.chat-inventory ul {
+  list-style: none;
+  padding: 0;
+}
+.chat-inventory li a {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.garden-chat form {
+  padding: 12px 16px;
+}
+.garden-chat form p {
+  font-size: 11.5px;
+}
+.chat-archive {
+  grid-row: 2/-1;
+  overflow: auto;
+  padding: 18px;
+}
+.chat-archive h2 {
+  margin: 4px 0 18px;
+  font-size: 26px;
+}
+.chat-archive button span {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.chat-archive time {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 400;
+}
+@media (max-width: 375px) {
+  .chat-title span {
+    font-size: 14px;
+  }
+  .garden-chat .chat-title button {
+    width: 32px;
+    height: 34px;
+  }
+  .chat-context {
+    padding: 7px 10px;
+  }
+  .chat-log {
+    padding: 12px;
+  }
+  .chat-welcome {
+    min-height: 100px;
+    padding: 14px;
+  }
+  .chat-starters button.bare {
+    padding: 9px 2px;
+    min-height: 38px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-wait svg {
+    animation: chat-spin 1.2s linear infinite;
+  }
+  @keyframes chat-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

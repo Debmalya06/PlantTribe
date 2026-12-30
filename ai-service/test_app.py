@@ -8,7 +8,8 @@ def test_contract(monkeypatch):
     monkeypatch.setenv("AI_TOKEN", "fixture")
     monkeypatch.setattr(app, "model", None)
     client = TestClient(app.app)
-    assert client.get("/health").json() == {"available": False, "classes": 38}
+    assert client.get("/health").json()["available"] is False
+    assert client.get("/health").json()["classes"] == 38
     assert client.post("/predict", files={"file": b"bad"}).status_code == 401
     client.headers["Authorization"]="Bearer fixture"
     assert client.post("/predict", files={"file": b"bad"}).status_code == 422

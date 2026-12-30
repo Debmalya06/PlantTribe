@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
+  cacheDir: process.env.ISOLATED_E2E ? "node_modules/.vite-e2e" : "node_modules/.vite",
   plugins: [react()],
   define: {
     "import.meta.env.LOCAL_TEAM_PREVIEW": JSON.stringify(

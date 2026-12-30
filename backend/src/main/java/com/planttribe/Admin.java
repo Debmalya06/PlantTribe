@@ -37,29 +37,38 @@ class Admin {
   @Autowired
   Images images;
 
+  @Autowired
+  PlantId plantId;
+
+  @Autowired
+  DoctorBudget budget;
+
   @GetMapping("/doctor/status")
   Map<String, Object> doctor() {
-    if (images.token.isBlank()) return Map.of("available", false);
+    boolean cloud = plantId.configured() && budget.enabled();
+    var offline = Map.<String, Object>of("available", false, "plantId", cloud,
+      "speciesReady", false, "healthReady", false);
+    if (images.token.isBlank()) return offline;
     var f =
       new org.springframework.http.client.SimpleClientHttpRequestFactory();
     f.setConnectTimeout(2000);
     f.setReadTimeout(3000);
     try {
-      return Map.of(
-        "available",
-        Boolean.TRUE.equals(
+      var status =
           org.springframework.web.client.RestClient.builder()
             .requestFactory(f)
             .build()
             .get()
             .uri(images.ai + "/health")
             .retrieve()
-            .body(Map.class)
-            .get("available")
-        )
-      );
+            .body(Map.class);
+      return Map.of("crops", Images.CROPS, "plantId", cloud,
+        "available", Boolean.TRUE.equals(status.get("available")),
+        "speciesReady", Boolean.TRUE.equals(status.get("speciesReady")),
+        "experimental", Boolean.TRUE.equals(status.get("experimental")),
+        "healthReady", Boolean.TRUE.equals(status.get("healthReady")));
     } catch (Exception e) {
-      return Map.of("available", false);
+      return offline;
     }
   }
 

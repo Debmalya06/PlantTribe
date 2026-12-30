@@ -10,7 +10,11 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { QueryClientProvider, useIsFetching } from "@tanstack/react-query";
+import {
+  QueryClientProvider,
+  useIsFetching,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   Moon,
   Sun,
@@ -26,6 +30,7 @@ import "@fontsource-variable/fraunces";
 import "@fontsource-variable/dm-sans";
 import "./style.css";
 import {
+  api,
   cache,
   session,
   save,
@@ -35,12 +40,12 @@ import {
   act,
   Form,
   Upload,
-  Cards,
   money,
 } from "./ui";
 import { Explore } from "./Library";
 import Home, { About, DoctorIntro, Guides } from "./Home";
-import { Garden, Doctor, Plant, History, Tasks, today } from "./Garden";
+import { Garden, Doctor, Plant, Tasks } from "./Garden";
+import { AssistantDock } from "./Assistant";
 import {
   Market,
   Product,
@@ -50,6 +55,8 @@ import {
   Inventory,
   Addresses,
 } from "./Shop";
+import "./glass.css";
+import GardenOverview from "./GardenOverview";
 const logo = (
   <Link to="/" className="logo">
     <img src="/logo.svg" alt="" />
@@ -57,12 +64,11 @@ const logo = (
   </Link>
 );
 import { Apply, Reviews } from "./Applications";
-function Auth({ mode }) {
+function Auth({ mode, farmerEnabled }) {
   const nav = useNavigate();
   const locationRoute = useLocation();
   const [role, setRole] = useState("GARDENER");
-  const adminEntry =
-    mode === "admin" || (mode === "register" && role === "ADMIN");
+  const adminEntry = mode === "admin";
   const action = adminEntry ? "login" : mode;
   const teamPreview =
     import.meta.env.DEV &&
@@ -95,14 +101,13 @@ function Auth({ mode }) {
       <img src="/11.jpg" alt="Seedlings in pots" />
       <div>
         <h1>{adminEntry ? "Admin sign in" : title}</h1>
-        {mode === "register" && (
+        {mode === "register" && farmerEnabled && (
           <>
             <label>
               Account role
               <select value={role} onChange={(e) => setRole(e.target.value)}>
                 <option value="GARDENER">Gardener</option>
                 <option value="FARMER">Farmer</option>
-                <option value="ADMIN">Admin · apply or sign in</option>
               </select>
             </label>
             <p>
@@ -111,8 +116,6 @@ function Auth({ mode }) {
                   GARDENER:
                     "Track your plants, set reminders and shop from growers.",
                   FARMER: "Manage crops, inventory, orders and sales.",
-                  ADMIN:
-                    "Already approved? Sign in below. To apply, use a gardener or farmer account.",
                 }[role]
               }
             </p>
@@ -120,21 +123,6 @@ function Auth({ mode }) {
         )}
         {adminEntry && teamPreview && (
           <p>This team preview uses separate accounts. {adminLogin}</p>
-        )}
-        {adminEntry && !teamPreview && (
-          <p>
-            <Link to="/login" state={{ next: "/apply-admin" }}>
-              Sign in to apply for admin access
-            </Link>{" "}
-            ·{" "}
-            <Link
-              to="/register"
-              state={{ next: "/apply-admin" }}
-              onClick={() => setRole("GARDENER")}
-            >
-              Create a member account
-            </Link>
-          </p>
         )}
         {!(adminEntry && teamPreview) && (
           <Form
@@ -146,27 +134,25 @@ function Auth({ mode }) {
                 "/auth/" + action,
                 {
                   ...data,
-                  ...(action === "register" ? { role } : {}),
+                  ...(action === "register" &&
+                  farmerEnabled &&
+                  role === "FARMER"
+                    ? { role }
+                    : {}),
                   token: location.hash.slice(1),
                 },
                 "post",
                 (r) => {
                   if (r?.token) {
                     save(r);
-                    nav(
-                      (locationRoute.state?.next === "/apply-admin" ||
-                        adminEntry) &&
-                        r.role !== "ADMIN"
-                        ? "/apply-admin"
-                        : locationRoute.state?.next === "/doctor" &&
-                            r.role !== "ADMIN"
-                          ? "/doctor"
-                          : r.role === "FARMER"
-                            ? "/farmer-dashboard"
-                            : r.role === "ADMIN"
-                              ? "/admin"
-                              : "/gardener-dashboard",
-                    );
+                    const next = locationRoute.state?.next;
+                    const destination =
+                      adminEntry || r.role === "ADMIN"
+                        ? "/admin"
+                        : ["/doctor", "/apply-admin"].includes(next) || /^\/plants\/new\?guide=[a-z0-9]+$/.test(next)
+                          ? next
+                          : "/overview";
+                    nav(destination, { replace: true });
                   } else {
                     notify(
                       mode === "forgot"
@@ -319,9 +305,13 @@ function ManageUsers({ users, currentUserId }) {
   );
 }
 function Admin({ section }) {
-  let a = useData("/admin", null),
-    cats = useData("/categories"),
+  const { data: a, isError } = useQuery({
+    queryKey: ["/admin"],
+    queryFn: async () => (await api.get("/admin")).data,
+  });
+  const cats = useData("/categories"),
     guides = useData("/guides");
+  if (isError) return <AdminDenied />;
   if (!a) return <p>Loading administration…</p>;
   return (
     <>
@@ -444,58 +434,8 @@ function Admin({ section }) {
     </>
   );
 }
-function Overview() {
-  let p = useData("/me", {}),
-    plants = useData("/plants?size=500"),
-    tasks = useData("/reminders"),
-    due = tasks.filter((t) => t.due <= today(p.timezone));
-  return (
-    <>
-      <h1>Welcome, {p.firstName}</h1>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          location.assign(
-            "/plants?q=" +
-              encodeURIComponent(e.currentTarget.elements.term.value),
-          );
-        }}
-      >
-        <input
-          aria-label="Search your garden"
-          placeholder="Search your garden"
-          name="term"
-        />
-        <button>Search</button>
-      </form>
-      {session().role === "FARMER" && <Sales summary />}
-      <p>
-        {plants.length} plants · {new Set(due.map((t) => t.plantId)).size} need
-        attention · {due.filter((t) => t.kind === "Water").length} to water
-      </p>
-      <Tasks overview />
-      {!plants.length ? (
-        <Link to="/plants/new" className="btn">
-          Add your first plant <ArrowRight />
-        </Link>
-      ) : (
-        <>
-          <h2>Recent plants</h2>
-          <Cards plants items={plants.slice(0, 4)} />
-          <h2>Coming up</h2>
-          {tasks
-            .filter((t) => t.due > today(p.timezone))
-            .slice(0, 6)
-            .map((t) => (
-              <p key={t.id}>
-                {t.due} · {t.kind} · {t.name}
-              </p>
-            ))}
-          <History />
-        </>
-      )}
-    </>
-  );
+function Overview({ seller }) {
+  return <GardenOverview>{seller && <Sales summary />}</GardenOverview>;
 }
 function ThemeButton() {
   const [dark, set] = useState(
@@ -518,6 +458,15 @@ function ThemeButton() {
     </button>
   );
 }
+function AdminDenied() {
+  return (
+    <>
+      <h1>Access denied</h1>
+      <p>An active administrator account is required.</p>
+      <Link to="/overview">Back to my dashboard</Link>
+    </>
+  );
+}
 function App() {
   const [user, U] = useState(session),
     [open, O] = useState(false),
@@ -537,9 +486,14 @@ function App() {
     if (loc.hash === "#about")
       document.getElementById("about")?.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [loc]);
+  }, [loc.pathname,loc.hash]);
+  const { data: features, isPending: checkingFeatures } = useQuery({
+    queryKey: ["/features"],
+    queryFn: async () => (await api.get("/features")).data,
+  });
+  const farmerEnabled = features?.farmerEnabled === true;
   const buyer = user?.role === "GARDENER",
-    seller = user?.role === "FARMER",
+    seller = farmerEnabled && user?.role === "FARMER",
     admin = user?.role === "ADMIN";
   const links = {
     "/": "Home",
@@ -583,7 +537,7 @@ function App() {
       };
   const pages = {
     "/": <Home />,
-    "/about": <About />,
+    "/about": <About farmerEnabled={farmerEnabled} />,
     ...((!user || admin) && { "/doctor": <DoctorIntro /> }),
     "/market": <Market />,
     "/product/:id": <Product key={loc.pathname} />,
@@ -591,15 +545,20 @@ function App() {
     "/explore": <Explore />,
   };
   const privatePages = {
-    "/overview": admin ? <Navigate to="/admin" replace /> : <Overview />,
+    "/overview": admin ? (
+      <Navigate to="/admin" replace />
+    ) : (
+      <Overview seller={seller} />
+    ),
     "/apply-admin": admin ? <Navigate to="/admin" replace /> : <Apply />,
     "/settings": <Settings />,
     "/notifications": <Tasks notifications />,
     ...(!admin && {
       "/plants": <Garden />,
-      "/plants/:id": <Plant key={loc.pathname} />,
+      "/plants/:id": <Plant key={loc.pathname+loc.search} />,
       "/calendar": <Tasks />,
       ...(user && { "/doctor": <Doctor /> }),
+      ...(user && { "/assistant": <Navigate to="/overview" replace state={{openChat:true}} /> }),
     }),
     ...(buyer && {
       "/cart": <Cart />,
@@ -712,7 +671,11 @@ function App() {
               path="/admin/login"
               element={
                 user ? (
-                  <Navigate to={admin ? "/admin" : "/apply-admin"} replace />
+                  admin ? (
+                    <Navigate to="/admin" replace />
+                  ) : (
+                    <AdminDenied />
+                  )
                 ) : (
                   <Auth mode="admin" />
                 )
@@ -725,15 +688,30 @@ function App() {
                 element={
                   admin ? (
                     <Admin section={section} />
+                  ) : user ? (
+                    <AdminDenied />
                   ) : (
-                    <Navigate
-                      to={user ? "/apply-admin" : "/admin/login"}
-                      replace
-                    />
+                    <Navigate to="/admin/login" replace />
                   )
                 }
               />
             ))}
+            {["/inventory", "/sales"].map(
+              (path) =>
+                !seller && (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={
+                      user?.role === "FARMER" && checkingFeatures ? (
+                        <p>Checking access...</p>
+                      ) : (
+                        <Navigate to={user ? "/overview" : "/login"} replace />
+                      )
+                    }
+                  />
+                ),
+            )}
             {["/gardener-dashboard", "/farmer-dashboard"].map((path) => (
               <Route
                 key={path}
@@ -759,7 +737,7 @@ function App() {
                   user && ["login", "register"].includes(mode) ? (
                     <Navigate to="/overview" />
                   ) : (
-                    <Auth mode={mode} />
+                    <Auth mode={mode} farmerEnabled={farmerEnabled} />
                   )
                 }
               />
@@ -771,6 +749,7 @@ function App() {
           </Routes>
         </main>
       </div>
+      {user && !admin && <AssistantDock key={user.username} location={loc} />}
       <footer>
         {logo}
         <Link to="/guides">Gardening guides</Link>

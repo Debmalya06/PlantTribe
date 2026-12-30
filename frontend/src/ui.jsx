@@ -46,14 +46,20 @@ export function save(data) {
   window.dispatchEvent(new Event("session"));
 }
 api.interceptors.request.use((c) => {
-  if (session()) c.headers.Authorization = "Bearer " + session().token;
+  if (c.url !== "/features" && session())
+    c.headers.Authorization = "Bearer " + session().token;
   return c;
 });
 let rotating;
 api.interceptors.response.use(
   (r) => r,
   async (e) => {
-    if (e.response?.status !== 401 || !session() || e.config.retried) throw e;
+    if (
+      e.config?.url === "/features" ||
+      e.response?.status !== 401 ||
+      !session() ||
+      e.config.retried
+    ) throw e;
     try {
       rotating ??= axios
         .post(api.defaults.baseURL + "/auth/refresh", {
@@ -246,6 +252,7 @@ export function Form({ fields, initial = {}, submit = "Save", onSave }) {
             ) : (
               <input
                 type={t}
+                autoComplete={k === "username" ? "username" : undefined}
                 step={k === "price" ? ".01" : 1}
                 min={
                   t === "number"

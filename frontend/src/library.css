@@ -1,0 +1,85 @@
+.library .guide-tile.bare {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 490px;
+  gap: 5px;
+  padding: 0 0 20px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--forest);
+  background: transparent;
+  text-align: left;
+  transition: transform .2s ease;
+}
+.guide-cover {overflow:hidden; border-radius:14px; margin-bottom:12px}
+.guide-cover img {display:block; margin:0; transition:transform .35s}
+.guide-tile strong, .guide-light, .plant-reader h3, .guide-controls {display:flex; align-items:center; gap:10px}
+.guide-tile strong {justify-content:space-between; font: 600 26px/1.15 "Fraunces Variable",serif}
+.guide-tile strong svg {flex:none}
+.guide-tile em, .plant-reader em {color:var(--green); font-weight:400}
+.guide-tile .guide-light {margin-top:auto; padding-top:12px; font-weight:500}
+.guide-tile:hover {transform:translateY(-2px)}
+.guide-tile:hover img {transform:scale(1.03)}
+.guide-tile:focus-visible,.plant-reader button:focus-visible {outline:3px solid var(--amber); outline-offset:3px}
+.plant-reader {
+  width:min(1060px,94vw);
+  max-width:none;
+  max-height:none;
+  margin:auto;
+  padding:0;
+  border:none;
+  border-radius:22px;
+  background:var(--ivory);
+  color:var(--forest);
+  box-shadow:0 28px 90px #07181055;
+}
+.plant-reader::backdrop {background:rgb(7 25 20 / 55%); backdrop-filter:blur(10px)}
+.reader-frame {position:relative}
+.reader-scroll {
+  display:grid;
+  grid-template-columns: 44% minmax(0,1fr);
+  max-height:88dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.guide-gallery {position:sticky; top:0; height:min(88dvh,790px); background:#15281e}
+.guide-gallery img {width:100%; height:100%; object-fit:cover; display:block}
+.guide-controls, .reader-frame .guide-close.bare {
+  position:absolute;
+  border-radius:40px;
+  background:#faf8ef;
+  color:#183f32;
+  box-shadow:0 2px 16px #0002;
+}
+.reader-frame .guide-close {top:14px; right:18px; z-index:2}
+.guide-controls {bottom:20px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:14px; font-weight:600}
+.reader-frame button.bare {width:44px; min-height:44px; padding:0; color:#183f32; border-radius:50%}
+.reader-frame button.bare:hover {color:white; background:#245542}
+.reader-scroll article {padding:48px clamp(28px,4vw,62px); align-self:start}
+.reader-scroll h2 {font-size:clamp(34px,4vw,54px); margin:12px 0 4px; line-height:1.06}
+.local-names {margin-top:8px; font-size:15px}
+.reader-scroll p {font-size:16px; line-height:1.65; margin:10px 0 20px}
+.reader-scroll h3 {font-size:22px; border-top:1px solid var(--line); padding-top:20px; margin:0}
+.reader-scroll h3 svg {color:var(--green); width:21px}
+.reader-scroll article footer {display:block; padding:16px 0 0; font-size:12px; line-height:1.7; overflow-wrap:anywhere; color:var(--green); background:transparent}
+.reader-scroll footer a {text-decoration:underline}
+@media(max-width:760px) {
+  .reader-scroll {display:block}
+  .guide-gallery {position:relative; height:clamp(225px,38dvh,360px)}
+  .reader-scroll article {padding:26px 22px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .guide-tile:hover,.guide-tile:hover img {transform:none}
+}
+.guide-add {margin-top:18px}
+.guide-filters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;gap:14px;margin:18px 0}
+.guide-filters label {margin:0;min-width:0}
+.guide-filters select {width:100%;min-width:0}
+.guide-filters .bare {text-decoration:underline;text-underline-offset:4px}
+.care-offer {padding:22px;margin:18px 0;border-left:4px solid var(--green);background:#80aa821a}
+.care-offer h2 {margin:0;font-size:26px}
+.saved-care {white-space:pre-line}
+@media(max-width:1000px){.guide-filters {grid-template-columns:repeat(2,minmax(0,1fr))}}

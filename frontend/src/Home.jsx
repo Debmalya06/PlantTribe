@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { useData, M, Cards, session } from "./ui";
 import { useState } from "react";
 import { categories } from "./Library";
-export function About() {
+export function About({ farmerEnabled }) {
   return (
     <>
       <section className="feature">
@@ -13,8 +13,8 @@ export function About() {
           <h1>Grow together. Thrive naturally.</h1>
           <p>
             PlantTribe is a shared gardening platform for people tending a few
-            pots at home and farmers growing for a living. It brings plant care,
-            crop health and a grower marketplace into one place.
+            pots at home or growing a larger garden. It brings plant care, crop
+            health and a grower marketplace into one place.
           </p>
           <Link className="btn" to={session() ? "/overview" : "/register"}>
             {session() ? "Open my workspace" : "Join PlantTribe"} <ArrowRight />
@@ -36,8 +36,8 @@ export function About() {
         </p>
         <h2>What does Plant Doctor do?</h2>
         <p>
-          Plant Doctor is a tool for gardeners and farmers. Describe a change in
-          leaf colour, spots or wilting to check possible causes. When the image
+          Plant Doctor is a tool for gardeners. Describe a change in leaf
+          colour, spots or wilting to check possible causes. When the image
           model is connected, it can also analyse leaf photos for supported
           crops. These suggestions are a starting point for inspection. Check
           persistent or spreading symptoms with a local horticulturist.
@@ -52,10 +52,14 @@ export function About() {
               "Gardeners",
               "Plan daily care, learn about plants, save products and follow orders from growers.",
             ],
-            [
-              "Farmers",
-              "Keep crop records, list seeds and supplies, update stock and track sales and shipments.",
-            ],
+            ...(farmerEnabled
+              ? [
+                  [
+                    "Farmers",
+                    "Keep crop records, list seeds and supplies, update stock and track sales and shipments.",
+                  ],
+                ]
+              : []),
             [
               "Administrators",
               "Manage accounts, review reported listings, publish gardening guides and monitor orders and payments. Access is assigned to authorised team members.",
@@ -70,7 +74,7 @@ export function About() {
         <h2>Buying from growers</h2>
         <p>
           Compare prices in rupees and check the unit, seller and available
-          stock before ordering. Products from different farmers can travel in
+          stock before ordering. Products from different sellers can travel in
           separate shipments. Checkout currently uses Razorpay test mode.
         </p>
         <Link to="/market">
@@ -88,9 +92,9 @@ export function DoctorIntro() {
         <small>Plant health</small>
         <h1>Plant Doctor</h1>
         <p>
-          A plant health tool for gardeners and farmers. Check symptoms or
-          analyse a leaf photo when image analysis is available. Save the result
-          in your garden journal.
+          A plant health tool for gardeners. Check symptoms or analyse a leaf
+          photo when image analysis is available. Save the result in your garden
+          journal.
         </p>
         {session() ? (
           <Link className="btn" to="/overview">
@@ -197,7 +201,7 @@ export default function Home() {
         <div className="cards types plantTypes">
           {categories.map((name, i) => (
             <Link key={i} to={"/explore?type=" + encodeURIComponent(name)}>
-              <img src={"/plants/" + [33, 1, 6, 45, 32][i] + ".jpg"} alt="" />
+              <img src={"/plants/" + [33, 1, 6, 45, 32, "tulsi-0"][i] + ".jpg"} alt="" />
               <h3>
                 {name}
                 <ArrowUpRight />
@@ -241,9 +245,9 @@ export default function Home() {
         <div>
           <h2>About PlantTribe</h2>
           <p>
-            PlantTribe brings home gardeners and farmers together. Keep a
-            private garden journal, discover practical care routines and buy
-            supplies directly from the people who grow and sell them.
+            PlantTribe helps home gardeners grow. Keep a private garden journal,
+            discover practical care routines and buy supplies directly from the
+            people who grow and sell them.
           </p>
           <Link className="btn outline" to="/about">
             More about PlantTribe <ArrowRight />

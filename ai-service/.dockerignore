@@ -1,4 +1,6 @@
 models
+data
+runs
 __pycache__
 .venv
 .env

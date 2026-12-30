@@ -1,5 +1,20 @@
 # Running PlantTribe
 
+## Signup and seller access
+
+Public registration defaults to Gardener. Administrators sign in at [/admin](http://localhost:5173/admin), which redirects signed-out visitors to /admin/login. Members can still apply through /apply-admin.
+
+FARMER_ENABLED defaults to false. Existing Farmers keep their roles and garden access. Seller tools, listing edits and shipment updates are unavailable. Gardeners can still order active products, so plan fulfilment before disabling seller tools on a live store.
+
+To restore Farmer signup, inventory and sales, set the variable in the backend PowerShell session before starting Spring Boot.
+
+```powershell
+$env:FARMER_ENABLED = 'true'
+mvn spring-boot:run
+```
+
+For Compose, set FARMER_ENABLED=true in the root .env and run `docker compose up -d --build backend`. Refresh the browser after restarting the backend. Check `GET /api/features` for the effective value. Set false and restart to hide the features again. No schema change or frontend rebuild is needed to toggle the flag. Set the same flag in the Playwright shell to enable the live seller scenarios.
+
 ## Compose and MySQL 8
 
 From the root, make a local copy of the template. Never share the populated file.
