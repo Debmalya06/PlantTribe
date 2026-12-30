@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, CalendarDays, Droplets, Leaf, Plus, Search, Sprout, Stethoscope, Sun } from "lucide-react";
-import { Tasks, History, today } from "./Garden";
-import { useData, Cover } from "./ui";
+import { Tasks, History, today, NextCare } from "./Garden";
+import { useData, Cover, LoadingState } from "./ui";
 import { findGuide } from "./catalog";
 import photos from "./plantPhotos.json";
 import "./overview.css";
@@ -40,7 +40,7 @@ export default function GardenOverview({children}) {
   const me=useData("/me",{}), plants=useData("/plants?size=500",null), tasks=useData("/reminders",null);
   const navigate=useNavigate();
   const now=today(me.timezone);
-  if(!plants || !tasks) return <p role="status">Loading your garden…</p>;
+  if(!plants || !tasks) return <LoadingState label="Loading your garden…"/>;
   const due=tasks.filter(t=>t.due<=now);
   const metrics=[
     [Leaf,plants.length,"Plants","/plants"],
@@ -81,7 +81,7 @@ export default function GardenOverview({children}) {
         const id=findGuide({common:p.name})?.[1];
         const imageUrl=p.imageUrl || (id && "/plants/"+(photos[id]?.[0]?.file || id+".jpg"));
         return <Link key={p.id} to={"/plants/"+p.id}><Cover item={{...p,imageUrl}}/><div>
-          <strong>{p.name}</strong><span>{p.currentStage?.toLowerCase()}</span>
+          <strong>{p.name}</strong><span>{p.currentStage?.toLowerCase()}</span><NextCare tasks={tasks} plant={p} now={now}/>
           {!p.imageUrl && imageUrl && <span>Guide photo</span>}</div><ArrowUpRight/></Link>;
       })}</div>
       <details className="ov-history"><summary>Activity timeline</summary><History/></details>

@@ -63,14 +63,22 @@
   }
 }
 :root {
-  --forest: #193d32;
-  --green: #46745b;
-  --sage: #a8bca1;
-  --ivory: #f6f5ef;
+  --forest:#173d2d;
+  --surface:#fff;
+  --muted:#4c6054;
+  --clay:#984c32;
+  --danger:#982f22;
+  --step:4px; --xs:8px; --sm:12px; --md:16px; --lg:24px; --xl:32px; --section:clamp(40px,5vw,80px);
+  --radius:12px; --panel-radius:18px; --speed:180ms; --max:1340px;
+  --display:clamp(44px,6vw,92px); --page:clamp(34px,4vw,56px);
+  --heading:clamp(26px,3vw,42px); --card:22px; --body:16px; --support:14px; --caption:12px;
+  --green: #466b3d;
+  --sage:#dde5d5;
+  --ivory: #f7f5ed;
   --amber: #c58a48;
-  --ink: #252c27;
+  --ink: #252d26;
   --line: #d9dfd6;
-  --pad: max(5vw, calc((100vw - 1340px) / 2));
+  --pad: max(5vw, calc((100vw - var(--max)) / 2));
   font:
     16px "DM Sans Variable",
     sans-serif;
@@ -89,9 +97,7 @@ button,
 summary {
   cursor: pointer;
   font-weight: 600;
-  transition:
-    background 0.18s,
-    color 0.18s;
+  transition: background var(--speed), color var(--speed);
 }
 a:hover,
 nav .active {
@@ -130,7 +136,7 @@ footer,
 header,
 footer {
   padding: 0 var(--pad);
-  height: 88px;
+  height: 76px;
   border-bottom: 1px solid var(--line);
   background: var(--ivory);
   position: relative;
@@ -198,7 +204,7 @@ button:hover {
 }
 .outline,
 .bare {
-  outline-style: none;
+
   color: var(--forest);
   border-color: var(--green);
   background: transparent;
@@ -225,21 +231,21 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(36px, 4vw, 62px);
+  font-size:var(--page);
   margin: 0 0 22px;
 }
 h2 {
-  font-size: clamp(29px, 3vw, 45px);
+  font-size:var(--heading);
   margin: 26px 0;
 }
 h3 {
-  font-size: 24px;
+  font-size:var(--card);
   margin: 10px 0;
   letter-spacing: -0.025em;
 }
 p {
   font-size: 17px;
-  color: #4e6057;
+  color:var(--muted);
   line-height: 1.65;
   margin: 15px 0 24px;
   white-space: pre-line;
@@ -258,68 +264,6 @@ small {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 5%;
-}
-.hero {
-  padding-block: clamp(42px, 4vw, 74px) clamp(52px, 5vw, 85px);
-  grid-template-columns: 0.97fr 1.03fr;
-  gap: 3%;
-}
-.hero h1 {
-  font-size: clamp(48px, 5.55vw, 85px);
-  line-height: 1.04;
-  letter-spacing: -0.056em;
-  margin: 24px 0;
-}
-.hero em {
-  font-family: Georgia, serif;
-  color: var(--green);
-  font-weight: 400;
-  letter-spacing: -0.06em;
-}
-.hero p {
-  max-width: 475px;
-  font-size: clamp(17px, 1.38vw, 20px);
-  margin-bottom: 30px;
-}
-.hero .btn {
-  min-height: 53px;
-  padding-inline: 24px;
-}
-.heroPhoto {
-  position: relative;
-}
-.heroPhoto > img {
-  width: 100%;
-  height: clamp(455px, 38vw, 580px);
-  object-fit: cover;
-  border-radius: 48% 48% 15px 15px;
-  object-position: center;
-}
-.heroPhoto aside {
-  position: absolute;
-  bottom: 26px;
-  left: -26px;
-  background: #fffef8;
-  padding: 18px 22px;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  width: 285px;
-  border-radius: 10px;
-  box-shadow: 0 8px 25px #11281822;
-  font-size: 15px;
-}
-.heroPhoto aside svg {
-  color: #ad6d2a;
-  width: 34px;
-  height: 34px;
-}
-.heroPhoto span {
-  display: block;
-  color: #536158;
-  font-size: 14px;
-  line-height: 1.4;
-  margin-top: 4px;
 }
 .band {
   background: #e8ede3;
@@ -478,7 +422,7 @@ textarea {
 }
 .passwordField small,
 label small {
-  color: #a23e24;
+  color: var(--danger);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -564,47 +508,19 @@ label small {
     max-height: 80vh;
     overflow: auto;
   }
-  .hero .btn {
-    padding: 10px 14px;
-  }
-  .heroPhoto aside {
-    left: 12px;
-  }
   .cards {
     gap: 16px;
   }
   .types h3 {
     font-size: 20px;
   }
-  .hero h1 {
-    font-size: 5.8vw;
-  }
 }
 @media (max-width: 800px) {
-  .hero,
-  .feature,
-  .auth {
-    grid-template-columns: 100%;
-    gap: 28px;
-  }
-  .hero h1 {
-    font-size: clamp(41px, 10.3vw, 66px);
-  }
-  .heroPhoto > img {
-    height: clamp(310px, 75vw, 440px);
-  }
-  .heroPhoto aside {
-    bottom: 12px;
-    padding: 12px;
-    width: calc(100% - 24px);
-    max-width: 280px;
-  }
   .cards {
     grid-template-columns: 1fr 1fr;
   }
-  .auth > img {
-    display: none;
-  }
+  .feature, .auth {grid-template-columns:1fr;gap:var(--lg)}
+  .auth > img {height:clamp(120px,28vw,220px);margin:0}
   .logo {
     font-size: 23px;
     gap: 4px;
@@ -639,19 +555,6 @@ label small {
   .workspace .inner {
     padding-block: 32px;
   }
-  .hero {
-    padding-block: 36px;
-  }
-  .hero h1 {
-    margin: 18px 0;
-  }
-  .hero p {
-    margin: 16px 0 20px;
-  }
-  .hero .btn {
-    min-height: 46px;
-    font-size: 14px;
-  }
   .cards h3 {
     font-size: 19px;
   }
@@ -664,9 +567,6 @@ label small {
   .band {
     padding-top: 28px;
   }
-  .hero small {
-    font-size: 11px;
-  }
   .row {
     gap: 8px;
   }
@@ -678,9 +578,6 @@ label small {
   }
 }
 @media (max-width: 420px) {
-  .hero .btn {
-    width: 100%;
-  }
   .filters {
     grid-template-columns: 1fr;
   }
@@ -749,9 +646,9 @@ header .mode {
 }
 .sidebar {
   position: sticky;
-  top: 88px;
+  top: 76px;
   align-self: flex-start;
-  max-height: calc(100vh - 88px);
+  max-height: calc(100vh - 76px);
   overflow: auto;
 }
 nav.open {
@@ -897,11 +794,11 @@ nav.open {
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --forest: #ebf5e8;
-  --ivory: #12221c;
-  --green: #add7b0;
+  --forest:#eef3ea; --surface:#172820; --muted:#bdcebc; --clay:#efa985; --danger:#ffafa2;
+  --ivory:#101c16;
+  --green:#a5c28f;
   --ink: #f3f7ef;
-  --line: #385244;
+  --line:#344a3c;
   --sage: #7db898;
 }
 [data-theme="dark"] p {
@@ -913,21 +810,7 @@ nav.open {
     .band,
     .month,
     .taskForm,
-    .profile > div,
-    .heroPhoto aside,
-    .blankPhoto,
-    input,
-    textarea,
-    select
-  ) {
-  background: #20382e;
-}
-[data-theme="dark"] .heroPhoto span {
-  color: #c1d1c3;
-}
-[data-theme="dark"] .heroPhoto svg {
-  color: #f2bd81;
-}
+    .profile > div, .blankPhoto, input, textarea, select) { background:#20382e; }
 [data-theme="dark"] :is(.btn, button):not(.bare, .outline, .dates button),
 [data-theme="dark"] .sidebar .active {
   background: #b7dbb6;
@@ -1060,9 +943,7 @@ nav.open {
   }
 }
 .adminPanel .sidebar {
-  background: #193d32;
-  color: #ecf4e6;
-  min-height: calc(100vh - 88px);
+  color:var(--forest);
 }
 .adminPanel .sidebar a:hover,
 .adminPanel .sidebar a.active {

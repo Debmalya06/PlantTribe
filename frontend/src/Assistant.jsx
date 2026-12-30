@@ -69,9 +69,10 @@ function Mark() {
   );
 }
 
-export function AssistantDock({ location }) {
+export function AssistantDock({ location, menuOpen }) {
   const [open, toggle] = useState(false);
   const [mounted, mount] = useState(false);
+  useEffect(()=>{ if(menuOpen) toggle(false); },[menuOpen]);
   const trigger = useRef(null);
   const panel = useRef(null);
   function show() {
@@ -91,7 +92,7 @@ export function AssistantDock({ location }) {
   }, [open]);
   return (
     <>
-      {!open && (
+      {!open && !menuOpen && (
         <button
           className="chat-launch"
           aria-label="Open garden assistant"
@@ -421,7 +422,7 @@ export default function Assistant({ close, open = true }) {
             {busy && (
               <div role="status">
                 {pending && <p className="chat-question">{pending}</p>}
-                <span className="chat-wait">
+                <span className="chat-wait" role="status">
                   <LoaderCircle />
                   {pending ? "Preparing your answer…" : "Checking your garden…"}
                 </span>

@@ -1,0 +1,400 @@
+/* Page rhythm and navigation */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  background: var(--surface);
+  padding: 12px;
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: none;
+}
+html {
+  scroll-padding-block: 96px;
+}
+.quick-nav {
+  display: none;
+}
+.workspace-links small {
+  margin: 18px 12px 6px;
+  font-size: 11px;
+}
+.workspace-links:first-child small {
+  margin-top: 4px;
+}
+.workspace-links a {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.workspace-links a:hover:not(.active),
+.quick-nav .active,
+.dashnav .active {
+  background: var(--sage);
+  color: var(--forest);
+}
+.workspace-links svg {
+  width: 17px;
+}
+.landing > section {
+  padding-block: var(--section);
+}
+.hero em {
+  display: block;
+  font-size: 0.52em;
+  line-height: 1.15;
+  color: var(--green);
+  letter-spacing: -0.035em;
+  margin-top: 16px;
+}
+.feature p {
+  max-width: 52ch;
+}
+.hero .row {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.capabilities a,
+.market-results,
+.price-line,
+.request-problem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.capabilities svg {
+  color: var(--clay);
+  width: 26px;
+  height: 26px;
+}
+.capabilities span {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 4px;
+}
+.landing .capabilities,
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.landing .capabilities {
+  padding-block: 32px;
+  border-top: 1px solid var(--line);
+}
+.capabilities b {
+  font: 500 22px "Fraunces Variable";
+}
+.capabilities a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.landing .feature {
+  margin: 0;
+}
+.landing .feature img {
+  margin: 0;
+  border-radius: var(--panel-radius);
+}
+.auth > img {
+  aspect-ratio: 1;
+  max-height: 560px;
+}
+.admin-stats > div,
+.doctor-capture,
+.doctor-text,
+.checkout-columns > section,
+.request-problem,
+.plant-grid > a,
+.product-grid > a {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  padding: clamp(16px, 2vw, 28px);
+}
+.admin-stats dd {
+  font: 500 36px "Fraunces Variable";
+}
+.admin-stats dt,
+.stage,
+.next-care,
+.price-line span,
+.market-results {
+  font-size: 14px;
+  color: var(--muted);
+}
+.plant-grid > a,
+.product-grid > a {
+  padding: 12px;
+  transition:
+    box-shadow var(--speed),
+    border-color var(--speed);
+}
+.cards > a:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 24px #10261612;
+}
+.stage {
+  text-transform: capitalize;
+}
+.next-care {
+  display: block;
+  margin-top: 8px;
+  color: var(--green);
+}
+.next-care[data-late="true"],
+.price-line [data-empty="true"],
+[aria-invalid="true"] ~ small,
+.request-problem {
+  color: var(--danger);
+}
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.market-results,
+.price-line,
+.request-problem {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.price-line b {
+  font-size: 20px;
+}
+.checkout-columns,
+.doctor-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.checkout-columns h2,
+.doctor-grid h2 {
+  font-size: 30px;
+  margin: 12px 0 20px;
+}
+.order-cost,
+.doctor-result {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.photo-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.photo-sources label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: auto;
+  overflow: hidden;
+  padding: 20px 10px;
+  border: 1px dashed var(--green);
+  border-radius: 12px;
+  background: var(--ivory);
+  margin: 0;
+}
+.photo-sources input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.photo-sources label:focus-within {
+  outline: 3px solid var(--amber);
+}
+.scan-preview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  margin-top: 16px;
+}
+.scan-preview #preview {
+  width: 100%;
+  object-fit: contain;
+  max-height: 440px;
+  margin: 0;
+}
+.scan-preview span {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: #173d2d;
+  color: white;
+  border-radius: 8px;
+  padding: 10px;
+}
+.scan-preview[aria-busy="true"]:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: #d4ffac;
+  box-shadow: 0 0 18px #bbff88;
+  animation: botanicalScan 2s ease-in-out infinite alternate;
+}
+@keyframes botanicalScan {
+  to {
+    top: 96%;
+  }
+}
+label.cloud-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.cloud-check input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--green);
+}
+.page-loading {
+  display: grid;
+  gap: 16px;
+  padding: 24px 0;
+}
+.page-loading i {
+  background: var(--sage);
+  height: 68px;
+  border-radius: 12px;
+}
+.page-loading i:last-child {
+  width: 70%;
+}
+@media (max-width: 1150px) {
+  body:has(.quick-nav) {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .quick-nav {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 21;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .quick-nav a,
+  .quick-nav button.bare {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    min-height: 54px;
+    padding: 4px 0;
+    border-radius: 10px;
+  }
+  body:has(.quick-nav) :is(.chat-launch, .chat-panel) {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  body:has(.quick-nav) .chat-panel {
+    max-height: calc(100dvh - 98px - env(safe-area-inset-bottom));
+  }
+  nav.open {
+    max-height: calc(100dvh - 155px - env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 900px) {
+  .doctor-grid,
+  .checkout-columns {
+    grid-template-columns: 1fr;
+  }
+  .capabilities a {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 800px) {
+  .hero,
+  .landing .capabilities {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .capabilities a {
+    flex-direction: row;
+    align-items: center;
+  }
+  .admin-stats {
+    gap: 8px;
+  }
+  .admin-stats > div {
+    padding: 12px 8px;
+  }
+  .auth > img {
+    aspect-ratio: 2.6;
+  }
+  .workspace .inner {
+    padding: 28px 5% 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-preview[aria-busy="true"]:after {
+    animation: none;
+  }
+}
+
+[data-theme="dark"] :is(.quick-nav, .dashnav) a.active {
+  color: #11291c;
+}
+.order-cost span {
+  display: block;
+  margin-top: 6px;
+}
+.order-cost {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1150px) {
+  body:has(.chat-launch) .quick-nav {
+    padding-right: calc(58px + env(safe-area-inset-right));
+  }
+  body:has(.quick-nav) button.chat-launch {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    right: calc(7px + env(safe-area-inset-right));
+    width: 46px;
+    height: 46px;
+  }
+  body:has(.quick-nav) .chat-launch .chat-mark {
+    width: 28px;
+    height: 28px;
+  }
+  .quick-nav a,
+  .quick-nav button.bare {
+    font-size: clamp(10px, 2.85vw, 13px);
+  }
+}
+
+.care-layout .dates button[aria-current=date] {text-decoration:underline;text-underline-offset:4px}
+.care-layout .dates button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--forest)}
+.care-layout .month,.care-agenda .todo,.taskForm {border:1px solid var(--line);border-radius:var(--panel-radius);background:var(--surface);padding:16px}
+.care-agenda .todo {margin-bottom:12px}
+.garden-chat .chat-log article {line-height:1.65;overflow-wrap:anywhere}
+.garden-chat .chat-log [role=alert] {color:var(--danger);padding:12px;border-left:3px solid currentColor;background:var(--surface)}
+.garden-chat .chat-write textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.basket-item,.order-link,.inventory-item,.sale-row{font-variant-numeric:tabular-nums;padding:18px 12px}
+.sale-row strong{font-size:var(--support);color:var(--green)}
+.sale-row button{margin-top:12px}
+:is(.order-link,.inventory-item,.sale-row):hover{background:var(--surface)}
+@media(max-width:480px){.care-layout .month{padding:10px}.basket-item,.inventory-item{flex-wrap:wrap}}

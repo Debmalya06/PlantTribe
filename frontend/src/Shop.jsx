@@ -7,7 +7,7 @@ import {
   useData,
   Upload,
   Cards,
-  Cover,
+  Cover, LoadingState,
   Pager,
   notify,
   session,
@@ -17,16 +17,17 @@ import {
 import { lazy, Suspense } from "react";
 const Revenue = lazy(() => import("./Revenue"));
 export function Market({ wish = false }) {
-  let products = useData(M + (wish ? "wishlist" : "products?size=500")),
+  let products = useData(M + (wish ? "wishlist" : "products?size=500"),null),
     cats = useData("/categories"),
     [f, set] = useState({}),
     [expanded, expand] = useState(false);
   function bind(k) {
     return {
-      "aria-label": k,
+      "aria-label": k,value:f[k]||"",
       onChange: (e) => set({ ...f, [k]: e.target.value }),
     };
   }
+  if (!products) return <LoadingState label="Loading products…"/>;
   let items = products.filter(
     (p) =>
       p.name.toLowerCase().includes((f.Search || "").toLowerCase()) &&
@@ -76,7 +77,12 @@ export function Market({ wish = false }) {
           />
         ))}
       </div>
+      <div className="market-results"><span role="status">{items.length} {items.length===1?"product":"products"}</span>
+        {Object.values(f).some(Boolean) && <button className="bare" onClick={()=>set({})}>Clear filters</button>}
+      </div>
       <Pager
+        empty={<div className="empty-state"><h2>{products.length?"No matching products":wish?"Your wishlist is empty":"No listings yet"}</h2>
+          {products.length?<p>Try a wider price range or clear your filters.</p>:wish?<Link to="/market">Browse the marketplace</Link>:<Link to="/explore">Explore plant guides</Link>}</div>}
         key={JSON.stringify(f)}
         items={items}
         render={(items) => <Cards items={items} />}
@@ -94,10 +100,10 @@ export function Product() {
     cart = useData(buyer ? M + "cart" : null, null),
     line = cart?.find((item) => item.productId === Number(id)),
     saved = useData(buyer ? M + "wishlist" : null);
-  if (!p) return <p>Opening listing…</p>;
+  if (!p) return <LoadingState label="Opening listing…"/>;
   return (
     <>
-      <section className="feature">
+      <section className="feature listing-detail">
         <div>
           <Cover item={p} />
           {p.images
@@ -117,9 +123,7 @@ export function Product() {
           <h3>
             {money(p.price)} / {p.unit || "item"}
           </h3>
-          <p>
-            {p.quantity} available · {p.bio}
-          </p>
+          <p className="availability">{p.quantity ? p.quantity+" available":"Out of stock"}{p.bio && " · "+p.bio}</p>
           {buyer ? (
             <>
               {line ? (
@@ -258,18 +262,18 @@ export function Cart() {
     <>
       <h1>Shopping cart</h1>
       {!cart.length ? (
-        <Link to="/market">Browse the marketplace</Link>
+        <div className="empty-state"><h2>Your cart is empty</h2><Link className="btn" to="/market">Browse the marketplace</Link></div>
       ) : (
         <>
           {cart.map((c) => (
-            <div className="line between" key={c.id}>
+            <div className="line between basket-item" key={c.id}>
               <Link to={"/product/" + c.productId}>
                 {c.name} · {money(c.price * c.quantity)}
               </Link>
               <div className="row">
                 {[-1, 1].map((n) => (
                   <button
-                    key={n}
+                    key={n} aria-label={(n<0?"Decrease ":"Increase ")+c.name+" quantity"}
                     disabled={
                       n < 0 ? c.quantity <= 1 : c.quantity >= c.available
                     }
@@ -300,7 +304,7 @@ export function Cart() {
           >
             Clear cart
           </button>
-          <Addresses />
+          <div className="checkout-columns"><div><Addresses /></div><section><h2>Order summary</h2>
           <label>
             Payment method
             <select>
@@ -318,9 +322,7 @@ export function Cart() {
               ))}
             </select>
           </label>
-          <p>
-            Subtotal {money(total)} · Delivery {money(options.delivery || 0)}
-          </p>
+          <p className="order-cost">Subtotal {money(total)} <span>Delivery {money(options.delivery || 0)}</span></p>
           <h2>Total {money(total + (options.delivery || 0))}</h2>
           {!options.enabled && <p>Razorpay test checkout is not configured.</p>}
           <button
@@ -340,8 +342,8 @@ export function Cart() {
               B(false);
             }}
           >
-            Reserve for 30 minutes and review
-          </button>
+            {busy?"Reserving…":"Reserve for 30 minutes and review"}
+          </button></section></div>
         </>
       )}
     </>
@@ -410,8 +412,8 @@ export function Orders() {
         </>
       ) : orders.length ? (
         orders.map((o) => (
-          <Link className="line between" key={o.id} to={"/orders/" + o.id}>
-            #{o.id} · {money(o.total)} · {o.status} · {o.paymentStatus}
+          <Link className="line between order-link" key={o.id} to={"/orders/" + o.id}>
+            <strong>#{o.id} · {money(o.total)}</strong><span>{o.status?.replaceAll("_"," ")} · {o.paymentStatus?.replaceAll("_"," ")}</span>
           </Link>
         ))
       ) : (
@@ -423,7 +425,7 @@ export function Orders() {
 export function Inventory() {
   let rows = useData(M + "inventory"),
     cats = useData("/categories"),
-    [edit, E] = useState(null);
+    [edit, E] = useState(null),[term,search]=useState("");
   return (
     <>
       <div className="row between">
@@ -453,8 +455,10 @@ export function Inventory() {
           }
         />
       )}
-      {rows.map((p) => (
-        <article key={p.id} className="line">
+      <label>Find a product<input type="search" value={term} onChange={e=>search(e.target.value)}/></label>
+      {!rows.some(p=>p.name.toLowerCase().includes(term.trim().toLowerCase())) && <p>{term?"No matching products.":"Add a listing to manage stock here."}</p>}
+      {rows.filter(p=>p.name.toLowerCase().includes(term.trim().toLowerCase())).map((p) => (
+        <article key={p.id} className="line inventory-item">
           <h3>
             {p.name} · {money(p.price)} · {p.quantity} in stock
           </h3>
@@ -535,11 +539,11 @@ export function Sales({ summary = false }) {
           SHIPPED: "DELIVERED",
         }[r.status];
         return (
-          <div key={r.id} className="line">
+          <div key={r.id} className="line sale-row">
             <h3>
               #{r.orderId} · {r.name} × {r.quantity}
             </h3>
-            {r.status} · {r.address} {r.tracking}
+            <strong>{r.status}</strong> · {r.address} {r.tracking}
             {next && !summary && (
               <button
                 onClick={() => {

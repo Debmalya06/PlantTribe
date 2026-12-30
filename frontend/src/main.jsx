@@ -1,5 +1,6 @@
+import PlantIdSettings from "./PlantIdSettings";
 import { createRoot } from "react-dom/client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -34,7 +35,7 @@ import {
   cache,
   session,
   save,
-  Notice,
+  Notice, RequestFeedback, LoadingState,
   notify,
   useData,
   act,
@@ -45,7 +46,7 @@ import {
 import { Explore } from "./Library";
 import Home, { About, DoctorIntro, Guides } from "./Home";
 import { Garden, Doctor, Plant, Tasks } from "./Garden";
-import { AssistantDock } from "./Assistant";
+const AssistantDock = lazy(()=>import("./Assistant").then(m=>({default:m.AssistantDock})));
 import {
   Market,
   Product,
@@ -56,6 +57,8 @@ import {
   Addresses,
 } from "./Shop";
 import "./glass.css";
+import "./botanical.css";
+import {WorkspaceLinks, MobileBar} from "./WorkspaceLinks";
 import GardenOverview from "./GardenOverview";
 const logo = (
   <Link to="/" className="logo">
@@ -100,6 +103,7 @@ function Auth({ mode, farmerEnabled }) {
     <div className="auth">
       <img src="/11.jpg" alt="Seedlings in pots" />
       <div>
+        <small>{adminEntry?"Administration":"PlantTribe account"}</small>
         <h1>{adminEntry ? "Admin sign in" : title}</h1>
         {mode === "register" && farmerEnabled && (
           <>
@@ -312,7 +316,7 @@ function Admin({ section }) {
   const cats = useData("/categories"),
     guides = useData("/guides");
   if (isError) return <AdminDenied />;
-  if (!a) return <p>Loading administration…</p>;
+  if (!a) return <LoadingState label="Loading administration…"/>;
   return (
     <>
       <small>PlantTribe · Admin panel</small>
@@ -327,15 +331,13 @@ function Admin({ section }) {
         <Reviews />
       ) : section === "audit" ? null : (
         <>
-          <p>
-            {a.users.length} users · {a.products.length} listings ·{" "}
-            {a.orders.length} orders
-          </p>
+          <dl className="admin-stats">{[["Users",a.users],["Listings",a.products],["Orders",a.orders]].map(([label,rows])=><div key={label}><dt>{label}</dt><dd>{rows.length}</dd></div>)}</dl>
           <p>
             <Link className="btn" to="/admin/applications">
               Review admin applications <ArrowRight />
             </Link>
           </p>
+          <PlantIdSettings />
           <ManageUsers users={a.users} currentUserId={a.currentUserId} />
           <details>
             <summary>Manage products</summary>
@@ -474,6 +476,25 @@ function App() {
     loc = useLocation(),
     nav = useNavigate(),
     loading = useIsFetching();
+  const head = useRef(null);
+  useEffect(()=>{
+    function dismiss(event) {
+      const profile=head.current?.querySelector(".profile[open]");
+      const escape=event.key==="Escape";
+      if(escape || !event.target.closest?.("header nav, [aria-controls=site-menu]")) {
+        if(escape && open) head.current?.querySelector("[aria-controls=site-menu]")?.focus();
+        O(false);
+      }
+      if(profile && (escape || !profile.contains(event.target))) {
+        profile.open=false;
+        if(escape)profile.querySelector("summary")?.focus();
+      }
+    }
+    const key=e=>{if(e.key==="Escape")dismiss(e)};
+    document.addEventListener("pointerdown",dismiss);
+    document.addEventListener("keydown",key);
+    return ()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",key)};
+  },[open]);
   useEffect(() => {
     function update() {
       U(session());
@@ -483,10 +504,11 @@ function App() {
   }, []);
   useEffect(() => {
     O(false);
-    if (loc.hash === "#about")
+    if (loc.hash === "#content") document.getElementById("content")?.focus();
+    else if (loc.hash === "#about")
       document.getElementById("about")?.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [loc.pathname,loc.hash]);
+  }, [loc.pathname,loc.hash,loc.search]);
   const { data: features, isPending: checkingFeatures } = useQuery({
     queryKey: ["/features"],
     queryFn: async () => (await api.get("/features")).data,
@@ -577,10 +599,11 @@ function App() {
     ));
   return (
     <>
-      <header>
+      <a className="skip-link" href="#content">Skip to content</a>
+      <header ref={head}>
         {dash && (
           <button
-            aria-label="Toggle sidebar"
+            aria-label="Toggle sidebar" aria-expanded={side}
             className="bare desktop"
             onClick={() => S(!side)}
           >
@@ -588,8 +611,8 @@ function App() {
           </button>
         )}
         {logo}
-        <nav className={(open ? "open " : "") + (dash ? "dashnav" : "")}>
-          {menu(dash ? workspace : links)}
+        <nav id="site-menu" aria-label="Main" className={(open ? "open " : "") + (dash ? "dashnav" : "")}>
+          {dash ? <WorkspaceLinks items={workspace} admin={admin}/> : menu(links)}
           {!user && (
             <Link className="mobile" to="/login">
               Sign in
@@ -647,7 +670,7 @@ function App() {
             </>
           )}
           <button
-            aria-label="Menu"
+            aria-label="Menu" aria-controls="site-menu"
             aria-expanded={open}
             className="bare mobile"
             onClick={() => O(!open)}
@@ -664,8 +687,9 @@ function App() {
       <div
         className={dash ? (admin ? "workspace adminPanel" : "workspace") : ""}
       >
-        {dash && side && <aside className="sidebar">{menu(workspace)}</aside>}
-        <main className={loc.pathname === "/" ? "" : "inner"}>
+        {dash && side && <aside className="sidebar" aria-label="Workspace"><WorkspaceLinks items={workspace} admin={admin}/></aside>}
+        <main tabIndex={-1} id="content" className={loc.pathname === "/" ? "landing" : "inner"}>
+          <RequestFeedback/>
           <Routes>
             <Route
               path="/admin/login"
@@ -749,7 +773,8 @@ function App() {
           </Routes>
         </main>
       </div>
-      {user && !admin && <AssistantDock key={user.username} location={loc} />}
+      {dash && <MobileBar items={workspace} admin={admin} seller={seller} open={open} toggle={O}/>}
+      {user && !admin && <Suspense fallback={null}><AssistantDock key={user.username} location={loc} menuOpen={open}/></Suspense>}
       <footer>
         {logo}
         <Link to="/guides">Gardening guides</Link>

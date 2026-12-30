@@ -1,6 +1,6 @@
 import axios from "axios";
 import { QueryClient, useQuery, QueryCache } from "@tanstack/react-query";
-import { useState, useEffect, useId } from "react";
+import { useState, useEffect, useId, useSyncExternalStore } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -104,6 +104,20 @@ export async function act(url, data = {}, method = "post", done) {
     return false;
   }
 }
+const queryStore = cache.getQueryCache();
+const subscribeFailures = callback => queryStore.subscribe(callback);
+const failedQuery = () => queryStore.findAll({type:"active",predicate:q=>q.state.status==="error" && q.state.fetchStatus==="idle"})[0];
+export function RequestFeedback() {
+  const failed = useSyncExternalStore(subscribeFailures,failedQuery);
+  if (!failed) return null;
+  return <div role="status" className="request-problem">
+    Some information couldn’t load. The list may be incomplete.
+    <button className="outline" onClick={()=>cache.refetchQueries({queryKey:failed.queryKey,exact:true})}>Retry</button>
+  </div>;
+}
+export function LoadingState({label="Loading"}) {
+  return <div className="page-loading" role="status"><span>{label}</span><i/><i/><i/></div>;
+}
 export function Notice() {
   const [msg, set] = useState("");
   useEffect(() => {
@@ -161,6 +175,7 @@ function PasswordField({ field, title, current, error }) {
   );
 }
 export function Form({ fields, initial = {}, submit = "Save", onSave }) {
+  const formId=useId();
   const schema = z.object(
     Object.fromEntries(
       Object.entries(fields).map(([k, t]) => {
@@ -238,17 +253,18 @@ export function Form({ fields, initial = {}, submit = "Save", onSave }) {
             />
           );
         }
+        const field = {...register(k), "aria-invalid":!!errors[k], "aria-describedby":errors[k]?formId+k:undefined};
         return (
           <label key={k}>
             {label(k)}
             {Array.isArray(t) ? (
-              <select {...register(k)}>
+              <select {...field}>
                 {t.map((x) => (
                   <option key={x}>{x}</option>
                 ))}
               </select>
             ) : t === "area" ? (
-              <textarea {...register(k)} />
+              <textarea {...field} />
             ) : (
               <input
                 type={t}
@@ -263,10 +279,10 @@ export function Form({ fields, initial = {}, submit = "Save", onSave }) {
                         : 1
                     : undefined
                 }
-                {...register(k)}
+                {...field}
               />
             )}
-            <small>{errors[k]?.message}</small>
+            {errors[k] && <small role="alert" id={formId+k}>{errors[k].message}</small>}
           </label>
         );
       })}
@@ -340,31 +356,30 @@ export function Cover({ item }) {
     </div>
   );
 }
-export function Cards({ items, plants = false }) {
+export function Cards({ items, plants = false, care }) {
   return (
-    <div className="cards">
+    <div className={plants?"cards plant-grid":"cards product-grid"}>
       {items.map((p) => (
         <Link key={p.id} to={(plants ? "/plants/" : "/product/") + p.id}>
           <Cover item={p} />
           <small>{p.category || p.plantType}</small>
           <h3>{p.name}</h3>
-          {plants
-            ? p.currentStage
-            : money(p.price) +
-              " · " +
-              (p.quantity ? p.quantity + " in stock" : "Out of stock")}
+          {plants ? <><span className="stage">{p.currentStage?.toLowerCase()}</span>{care?.(p)}</> :
+            <div className="price-line"><b>{money(p.price)}</b>
+            <span data-empty={!p.quantity}>{p.quantity ? p.quantity+" in stock":"Out of stock"}</span>
+            {p.seller && <span>From {p.seller}</span>}</div>}
         </Link>
       ))}
     </div>
   );
 }
-export function Pager({ items, render }) {
+export function Pager({ items, render, empty }) {
   let [i, set] = useState(0);
   let page = Math.min(i, Math.max(0, Math.ceil(items.length / 8) - 1));
   return (
     <>
       {!items.length ? (
-        <p>No records to show.</p>
+        empty || <p>No records to show.</p>
       ) : (
         render(items.slice(page * 8, page * 8 + 8))
       )}

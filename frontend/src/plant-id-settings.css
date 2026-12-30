@@ -1,0 +1,40 @@
+.provider-settings {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: clamp(14px, 2vw, 26px);
+  margin-block: 24px;
+  border-radius: var(--panel-radius);
+}
+.provider-settings h2 {
+  font-size: 25px;
+  margin: 0;
+}
+.provider-settings .row {
+  flex-wrap: wrap;
+}
+.provider-settings dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.provider-settings dl > div {
+  border-radius: 10px;
+  background: var(--ivory);
+  padding: 12px 8px;
+}
+.provider-settings dt,
+.provider-settings p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.provider-settings dd {
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+.provider-settings dl > div:last-child {
+  color: var(--green);
+}
+.provider-settings [role="status"]:not(:empty) {
+  margin-top: 12px;
+  font-weight: 600;
+}

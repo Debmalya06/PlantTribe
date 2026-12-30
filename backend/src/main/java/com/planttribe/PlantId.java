@@ -20,7 +20,7 @@ class PlantId {
   private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
       new com.fasterxml.jackson.databind.ObjectMapper();
   @Value("${PLANT_ID_API_KEY:}")
-  String key;
+  volatile String key;
 
   boolean configured() {
     return !key.isBlank();
@@ -28,12 +28,13 @@ class PlantId {
 
   JsonNode assess(List<byte[]> photos, boolean consent) {
     check(consent, "Confirm that you want to send this photo to Plant.id.");
-    check(configured(), "Plant.id is unavailable. Try Check symptoms.");
+    String current=key;
+    check(!current.isBlank(), "Plant.id is unavailable. Try Check symptoms.");
     var factory = new SimpleClientHttpRequestFactory();
     factory.setConnectTimeout(5000);
     factory.setReadTimeout(12000);
     var client = RestClient.builder().baseUrl("https://plant.id/api").requestFactory(factory)
-      .defaultHeader("Api-Key", key.trim()).build();
+      .defaultHeader("Api-Key", current.trim()).build();
     String stage = "credit check";
     try {
       var usage = client.get().uri(java.net.URI.create("https://api.plant.id/v3/usage_info"))

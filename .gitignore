@@ -2,6 +2,7 @@
 .analyser/
 .env
 /config/application.properties
+/config/.plant-id-*.tmp
 /config/.env*
 /backend/config/application.properties
 node_modules/

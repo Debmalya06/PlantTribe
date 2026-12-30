@@ -54,9 +54,11 @@ test("garden and grower marketplace", async ({ browser }) => {
   await p.locator("form > button").click();
   await expect(p.locator("h1")).toHaveText("Rose bush");
   await p.getByText("Diagnose", { exact: true }).click();
-  await p.locator("textarea").fill("yellow leaves");
+  await p.getByLabel("Symptoms", {exact:true}).fill("yellow leaves");
   await p.locator("form > button").click();
-  await expect(p.getByText(/Moisture stress/)).toBeVisible();
+  await expect(p.locator(".doctor-result").getByText(/Moisture stress/)).toBeVisible();
+  await p.locator(".health-history summary").first().click();
+  await expect(p.locator(".health-history").getByText(/Moisture stress/)).toBeVisible();
   await p.goBack();
   p.once("dialog", (d) => d.accept());
   await p.getByText("Delete", { exact: true }).click();
@@ -76,6 +78,10 @@ test("garden and grower marketplace", async ({ browser }) => {
   await farmer.locator("form > button").click();
   await expect(farmer.getByText("Edit", { exact: true })).toBeVisible();
   await p.goto("/market");
+  await p.getByText(name).click();
+  await p.getByText("Save to wishlist").click();
+  await expect(p.getByText("Remove from wishlist")).toBeVisible();
+  await p.goto("/wishlist");
   await p.getByText(name).click();
   await expect(p.getByText("Add to cart")).toBeEnabled();
   await p.route(

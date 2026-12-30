@@ -1,0 +1,300 @@
+.health-room {
+  --tint: color-mix(in srgb, var(--sage) 47%, var(--ivory));
+  --paper: color-mix(in srgb, var(--surface) 55%, var(--ivory));
+  font-size: 14px;
+}
+.health-heading {
+  position: relative;
+  isolation: isolate;
+  padding: 20px 3% 24px;
+  background:
+    linear-gradient(95deg, var(--ivory) 51%, transparent 93%),
+    url(/plants/36-0.jpg) right 47%/54% auto no-repeat;
+  border-radius: 22px;
+  margin-bottom: 14px;
+}
+.health-heading small {
+  color: var(--clay);
+}
+.health-heading small:after {
+  content: "";
+  width: 36px;
+  height: 1px;
+  background: currentColor;
+}
+.health-room .health-heading h1 {
+  margin: 4px 0;
+  font-size: clamp(38px, 4vw, 62px);
+}
+.health-room p {
+  margin: 6px 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.health-heading p {
+  max-width: min(52%, 54ch);
+  font-size: 16px;
+}
+.health-room .doctor-grid {
+  grid-template-columns: 1fr 1.1fr;
+  gap: 16px;
+}
+.health-room :is(.doctor-text, .doctor-capture, .health-history) {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: clamp(14px, 1.4vw, 24px);
+  box-shadow: 0 5px 22px #412e1310;
+  border-radius: 18px;
+}
+.health-room .scan-preview {
+  margin: 0;
+  background: #15271d;
+}
+.health-room .scan-preview img {
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+}
+.health-room .scan-preview span {
+  top: 12px;
+  bottom: auto;
+  background: #173d2dcc;
+  border-radius: 24px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.scan-preview i {
+  position: absolute;
+  inset: 16% 24%;
+  border: 2px solid white;
+  border-radius: 14px;
+  mask:
+    linear-gradient(90deg, black 12%, transparent 12% 88%, black 88%),
+    linear-gradient(black 16%, transparent 16% 84%, black 84%);
+  mask-composite: intersect;
+}
+.health-room .photo-sources {
+  margin: 10px 0 16px;
+}
+.health-room .photo-sources label {
+  padding: 10px 6px;
+  min-height: 44px;
+  background: transparent;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.health-room label {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 12px 0;
+  display: block;
+}
+.health-room label.cloud-check,
+.health-room label.plant-option {
+  display: flex;
+}
+.health-room :is(select, textarea, input[type="file"]) {
+  font: inherit;
+  font-weight: 400;
+  margin: 5px 0 0;
+  background: var(--paper);
+  padding: 9px 12px;
+  border-radius: 10px;
+  width: 100%;
+}
+.health-room textarea {
+  min-height: 64px;
+  resize: vertical;
+  display: block;
+}
+.health-room .symptom-form {
+  margin-top: 14px;
+  display: block;
+}
+.health-room .symptom-form p {
+  font-size: 12px;
+}
+.health-room .remove-picture {
+  color: var(--danger);
+}
+.health-room h2,
+.health-room h3 {
+  margin: 0;
+  font-weight: 550;
+}
+.health-room h2 {
+  font-size: clamp(22px, 2vw, 30px);
+}
+.health-room h3 {
+  font-size: 21px;
+}
+.health-room
+  :is(
+    .report-title,
+    .plant-id-strip,
+    .report-row,
+    .report-actions,
+    .health-history > div,
+    .health-history summary
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.report-title {
+  margin-bottom: 18px;
+}
+.report-title > svg,
+.report-row > svg {
+  color: var(--green);
+  width: 34px;
+  height: 34px;
+}
+.report-title b {
+  margin-left: auto;
+  color: var(--clay);
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--clay) 10%, transparent);
+}
+.plant-id-strip {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--tint);
+}
+.plant-id-strip img,
+.health-history summary img {
+  width: 20%;
+  aspect-ratio: 1.25;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.plant-id-strip h3 {
+  margin: 4px 0;
+}
+.health-room .report-row {
+  align-items: flex-start;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.report-row > svg {
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.report-row ul {
+  padding-left: 18px;
+  margin-top: 8px;
+  list-style: disc;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.report-row li::marker {
+  color: var(--clay);
+}
+.report-row:has(.lucide-clipboard-check) li::marker {
+  content: "✓  ";
+  color: var(--green);
+}
+.health-room .doctor-text aside {
+  padding: 14px;
+  margin: 18px 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--clay) 8%, transparent);
+}
+.doctor-text aside strong {
+  color: var(--clay);
+}
+.health-room .report-actions {
+  flex-wrap: wrap;
+}
+.health-room :is(button, .btn) {
+  padding: 10px 14px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.report-actions > * {
+  flex: auto;
+  justify-content: center;
+}
+.health-room .health-history {
+  margin-top: 16px;
+  background: var(--tint);
+}
+.health-history h2 {
+  font-size: 21px;
+}
+.health-history button {
+  margin-left: auto;
+}
+.health-history details {
+  margin-top: 10px;
+  background: var(--paper);
+  padding: 12px;
+  border-radius: 10px;
+}
+.health-history summary time {
+  margin-left: auto;
+  font-size: 12px;
+}
+.health-history summary:after {
+  content: "›";
+}
+.health-history details[open] summary:after {
+  transform: rotate(90deg);
+}
+.health-room .doctor-result h3 {
+  margin: 12px 0;
+}
+@media (max-width: 900px) {
+  .health-room .doctor-grid {
+    grid-template-columns: 1fr;
+  }
+  .health-room .doctor-grid > div {
+    display: contents;
+  }
+  .health-history {
+    order: 3;
+  }
+  .health-heading p {
+    max-width: 68%;
+    font-size: 14px;
+  }
+  .health-heading {
+    background-size: 100%, cover;
+    background-image:
+      linear-gradient(95deg, var(--ivory) 48%, transparent 115%),
+      url(/plants/36-0.jpg);
+  }
+}
+
+.health-room .report-title b {
+  flex: none;
+  white-space: nowrap;
+}
+.health-room .report-title h2,
+.health-room .health-history h2 {
+  font-size: clamp(20px, 1.8vw, 28px);
+  margin: 0;
+}
+.health-room .report-row.report-row {
+  align-items: flex-start;
+}
+.health-room .report-row h3 {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .health-room .report-title {
+    gap: 6px;
+  }
+  .report-title > svg {
+    width: 23px;
+  }
+  .report-title b {
+    padding: 5px 8px;
+  }
+  .health-heading p {
+    max-width: 62%;
+  }
+}

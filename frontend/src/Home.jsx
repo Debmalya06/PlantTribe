@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Sun, ScanLine, ArrowUpRight, Sprout } from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowRight, CalendarDays, NotebookPen, ScanLine, ArrowUpRight } from "lucide-react";
+import PlantDemo from "./PlantDemo";
 import { useData, M, Cards, session } from "./ui";
 import { useState } from "react";
 import { categories } from "./Library";
@@ -139,56 +139,44 @@ export function Guides() {
 export default function Home() {
   let items = useData(M + "products"),
     guides = useData("/guides");
-  let month = new Date().getMonth();
+  const user=session();
+  const garden=user ? (user.role==="ADMIN"?"/admin":"/plants") : "/register";
+
   return (
     <>
-      <section className="hero">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.35 }}
-        >
-          <small>
-            <Sprout /> Grow together. Thrive naturally.
-          </small>
-          <h1>
-            Every plant
-            <br />
-            deserves a little
-            <br />
-            <em>more care.</em>
-          </h1>
-          <p>
-            Keep track of your garden, spot leaf problems early and shop for
-            essentials from local growers.
-          </p>
+      <section className="hero product-hero">
+        <div>
+          <small>Grow together. Thrive naturally.</small>
+          <h1>Grow healthier plants.<em>One leaf at a time.</em></h1>
+          <p>Understand your plants, identify problems, organize their daily care and discover everything your garden needs.</p>
           <div className="row">
-            <Link className="btn" to={session() ? "/plants" : "/register"}>
-              Start your garden <ArrowRight />
+            <Link className="btn" to={garden}>
+              {user ? (user.role==="ADMIN"?"Open administration":"Open my garden") : "Start my garden"} <ArrowUpRight />
             </Link>
-            <Link className="btn outline" to="/market">
-              Explore marketplace
-            </Link>
+            <Link className="btn outline" to="/doctor">Explore Plant Doctor</Link>
           </div>
-        </motion.div>
-        <div className="heroPhoto">
-          <img
-            src="/7.jpg"
-            alt="Young seedlings emerging from dark soil in morning light"
-          />
-          <aside>
-            <Sun />
-            <div>
-              <b>Seasonal tip</b>
-              <span>
-                {month === 11 || month <= 1
-                  ? "In cooler weather, check soil before watering."
-                  : month < 5
-                    ? "Water early, before the heat of the day."
-                    : "After heavy rain, empty standing water from trays."}
-              </span>
-            </div>
-          </aside>
+          <div className="hero-benefits"><span>Intelligent diagnosis</span><span>Personalized care</span></div>
+        </div>
+        <PlantDemo/>
+      </section>
+      <section className="capabilities" aria-label="Gardening tools">
+        <Link to={garden}><NotebookPen/><div><b>Garden journal</b><span>Keep photos and notes together.</span></div></Link>
+        <Link to={user ? (user.role==="ADMIN"?"/admin":"/calendar") : "/register"}><CalendarDays/><div><b>Care calendar</b><span>Plan watering and feeding.</span></div></Link>
+        <Link to="/doctor"><ScanLine/><div><b>Plant Doctor</b><span>Check a photo or symptoms.</span></div></Link>
+      </section>
+      <section className="feature dark doctor-story">
+        <img src="/11.jpg" alt="Young plants in individual pots" />
+        <div>
+          <small>
+            <ScanLine /> Plant Doctor
+          </small>
+          <h2>What are your leaves telling you?</h2>
+          <p>
+            Start with a photo of the whole plant, then add a close-up of the affected leaf. You can also describe symptoms without a photo.
+          </p>
+          <Link className="btn" to="/doctor">
+            Open Plant Doctor <ArrowRight />
+          </Link>
         </div>
       </section>
       <section className="band">
@@ -201,7 +189,7 @@ export default function Home() {
         <div className="cards types plantTypes">
           {categories.map((name, i) => (
             <Link key={i} to={"/explore?type=" + encodeURIComponent(name)}>
-              <img src={"/plants/" + [33, 1, 6, 45, 32, "tulsi-0"][i] + ".jpg"} alt="" />
+              <img loading="lazy" src={"/plants/" + [33, 1, 6, 45, 32, "tulsi-0"][i] + ".jpg"} alt="" />
               <h3>
                 {name}
                 <ArrowUpRight />
@@ -210,30 +198,21 @@ export default function Home() {
           ))}
         </div>
       </section>
-      {items.length > 0 && (
-        <section>
-          <h2>Fresh from the marketplace</h2>
-          <Cards items={items.slice(0, 4)} />
-        </section>
-      )}
-      <section className="feature dark">
-        <img src="/11.jpg" alt="Young plants in individual pots" />
-        <div>
-          <small>
-            <ScanLine /> Plant Doctor
-          </small>
-          <h2>What are your leaves telling you?</h2>
-          <p>
-            Describe the symptoms or check a leaf photo when image analysis is
-            connected.
-          </p>
-          <Link className="btn" to="/doctor">
-            Open Plant Doctor <ArrowRight />
-          </Link>
-        </div>
+      <section className="feature care-story">
+        <div><small>My garden</small><h2>From the first leaf to the next bloom.</h2>
+        <p>Record when you last watered, save a photo of new growth and set a reminder to check the soil again.</p>
+        <Link className="btn" to={garden}>{user ? "Open my garden" : "Create my garden"} <ArrowRight/></Link></div>
+        <img src="/plants/about.jpg" loading="lazy" alt="Gardener tending a row of plants outdoors"/>
       </section>
+
+        <section>
+          <div className="row between"><h2>Fresh from the marketplace</h2><Link to="/market">Browse marketplace <ArrowRight/></Link></div>
+          {items.length ? <Cards items={items.slice(0, 4)} /> : <p>No listings available yet.</p>}
+        </section>
+
       <section>
-        <h2>From the gardening guides</h2>
+        <div className="row between"><h2>From the gardening guides</h2><Link to="/guides">All guides <ArrowRight/></Link></div>
+        {!guides.length && <p>No guides published yet.</p>}
         {guides.slice(0, 3).map((g) => (
           <Link className="line between" key={g.id} to="/guides">
             {g.title}

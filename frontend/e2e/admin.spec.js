@@ -6,6 +6,12 @@ test('administrator publishes a guide and can see the audit event',async({page})
   await page.locator('[name=password]').fill(process.env.QA_ADMIN_PASSWORD)
   await page.locator('form > button').click()
   await expect(page.locator('h1')).toHaveText('Administration')
+  if(process.env.ISOLATED_E2E){
+    const panel=page.getByRole("region",{name:"Plant.id settings"})
+    await expect(panel.getByText("No API key saved")).toBeVisible()
+    await panel.getByText("Refresh").click()
+    await expect(panel.getByText("Refresh")).toBeEnabled()
+  }
   await page.getByText('Categories and guides').click()
   const form=page.locator('form').filter({has:page.locator('[name=title]')}).first()
   const title='Care notes '+Date.now()
