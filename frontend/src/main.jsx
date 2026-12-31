@@ -790,14 +790,30 @@ if (Capacitor.getPlatform() === "android") {
     nativeApp.addListener("backButton", ({ canGoBack }) => {
       const dialog = document.querySelector("dialog[open]");
       if (dialog) dialog.close();
+      else if (document.querySelector(".chat-panel:not([hidden])"))
+        document.querySelector('.chat-panel [aria-label="Close garden assistant"]')?.click();
       else if (canGoBack) window.history.back();
       else nativeApp.minimizeApp();
     });
   });
 }
 
+function StartupMark() {
+  const [visible, setVisible] = useState(Capacitor.getPlatform() === "android");
+  useEffect(() => {
+    if (!visible) return;
+    const timeout = setTimeout(() => setVisible(false), 900);
+    return () => clearTimeout(timeout);
+  }, [visible]);
+  return visible && <div className="startup-mark" role="status">
+    <img src="/logo.svg" alt="" width="76" height="76" />
+    PlantTribe
+  </div>;
+}
+
 createRoot(document.getElementById("root")).render(
   <QueryClientProvider client={cache}>
+    <StartupMark />
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <App />

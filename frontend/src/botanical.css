@@ -367,12 +367,9 @@ label.cloud-check {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1150px) {
-  body:has(.chat-launch) .quick-nav {
-    padding-right: calc(58px + env(safe-area-inset-right));
-  }
   body:has(.quick-nav) button.chat-launch {
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    right: calc(7px + env(safe-area-inset-right));
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    right: calc(15px + env(safe-area-inset-right));
     width: 46px;
     height: 46px;
   }
@@ -386,8 +383,61 @@ label.cloud-check {
   }
 }
 
+@media (max-width: 768px), (max-width: 1150px) and (pointer: coarse) {
+  body:has(.chat-panel:not([hidden])) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body:has(.chat-panel:not([hidden])) #root > :not(.quick-nav, .chat-panel, [role="alert"]) {
+    visibility: hidden;
+  }
+  body #root > .chat-panel:not([hidden]) {
+    inset: 0;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    padding-top: env(safe-area-inset-top);
+    background: var(--surface);
+    backdrop-filter: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  body #root > .quick-nav ~ .chat-panel:not([hidden]) {
+    bottom: calc(67px + env(safe-area-inset-bottom));
+  }
+  body:has(.chat-panel:not([hidden])) .quick-nav {
+    background: var(--surface);
+  }
+}
+
+:is(.todo, .care-layout, .care-totals, .care-filters, .month) :is(button.outline, button[aria-pressed], select, input) {
+  border: 1px solid color-mix(in srgb, var(--green) 24%, var(--surface));
+  box-shadow: none;
+}
+
 .care-layout .dates button[aria-current=date] {text-decoration:underline;text-underline-offset:4px}
-.care-layout .dates button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--forest)}
+.care-layout .dates button[aria-pressed=true]{box-shadow:none}
+.startup-mark {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: #f7f5ed;
+  color: #193d32;
+  font: 650 32px "Fraunces Variable", serif;
+  letter-spacing: -.04em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .startup-mark {animation: startup-out .22s .65s ease-out forwards}
+  .startup-mark img {animation: sprout-in .48s ease-out}
+  @keyframes sprout-in {from {opacity: .4; transform: translateY(6px) scale(.88)}}
+  @keyframes startup-out {to {opacity: 0}}
+}
 .care-layout .month,.care-agenda .todo,.taskForm {border:1px solid var(--line);border-radius:var(--panel-radius);background:var(--surface);padding:16px}
 .care-agenda .todo {margin-bottom:12px}
 .garden-chat .chat-log article {line-height:1.65;overflow-wrap:anywhere}

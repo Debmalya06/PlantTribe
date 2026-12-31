@@ -85,9 +85,10 @@ export function AssistantDock({ location, menuOpen }) {
   }
   useEffect(() => {
     if (location.state?.openChat) show();
+    else if (window.matchMedia?.("(max-width: 768px), (max-width: 1150px) and (pointer: coarse)").matches) toggle(false);
   }, [location.key, location.state]);
   useEffect(() => {
-    if (open)
+    if (open && !window.matchMedia?.("(pointer: coarse)").matches)
       panel.current?.querySelector("textarea")?.focus({ preventScroll: true });
   }, [open]);
   return (
@@ -95,6 +96,7 @@ export function AssistantDock({ location, menuOpen }) {
       {!open && !menuOpen && (
         <button
           className="chat-launch"
+          ref={trigger}
           aria-label="Open garden assistant"
           aria-haspopup="dialog"
           onClick={show}
