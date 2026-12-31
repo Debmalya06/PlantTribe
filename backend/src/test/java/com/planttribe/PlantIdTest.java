@@ -75,6 +75,24 @@ class PlantIdTest {
     assertThrows(IllegalArgumentException.class, () -> describe(JADE.replace("0.91", "0.41")));
   }
 
+  @Test void uncertainCauseStillGivesCareAfterConfirmation() throws Exception {
+    var mapper = new ObjectMapper();
+    var gate = new PlantConfirmation(mapper);
+    for (boolean missing : new boolean[]{false,true}) {
+      String fixture = JADE.replace("Crassula ovata","Spathiphyllum wallisii")
+          .replace("Jade plant","Peace Lily").replace("0.82","0.34");
+      if (missing) fixture=fixture.replace("is_healthy","missing");
+      var remote=PlantId.parse(mapper.readTree(fixture));
+      var report=Doctor.report(java.util.Map.of("status","unavailable"),remote,"partial");
+      var preview=mapper.valueToTree(gate.preview(1,null,report));
+      var result=gate.confirm(1,null,preview.path("token").asText(),0);
+      assertEquals(!missing,result.get("condition").contains("stress"));
+      assertFalse(result.get("details").contains("Water stress"));
+      assertTrue(result.get("care").contains("If soil is wet, wait"));
+      assertTrue(result.get("details").contains(result.get("care")));
+    }
+  }
+
   @Test void requiresConsentAndConfiguration() {
     var client = new PlantId();
     client.key = "";

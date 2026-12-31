@@ -1,0 +1,12 @@
+{
+  "appId": "com.planttribe.app",
+  "appName": "PlantTribe",
+  "webDir": "dist",
+  "server": {
+    "hostname": "planttribe.onrender.com",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#193D32"
+  }
+}

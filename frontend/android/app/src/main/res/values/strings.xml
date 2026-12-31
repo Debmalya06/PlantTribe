@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PlantTribe</string>
+    <string name="title_activity_main">PlantTribe</string>
+    <string name="package_name">com.planttribe.app</string>
+    <string name="custom_url_scheme">com.planttribe.app</string>
+</resources>

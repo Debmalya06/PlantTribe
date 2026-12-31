@@ -63,15 +63,31 @@ class PlantConfirmation {
         && (chosen.scientific.isBlank() ? chosen.common.equals(r.get("common"))
             : chosen.scientific.equals(r.get("scientific")));
     String condition=matched ? r.get("condition") : "";
-    String care=condition.isBlank()
-        ? "No verified health result for this selection. Try another whole-plant photo with a close-up of the affected leaf."
-        : condition.equalsIgnoreCase("healthy") || condition.startsWith("No obvious")
-          ? "Keep your current care routine and monitor new growth."
-          : "Inspect both sides of affected leaves and check drainage. Confirm the symptoms before treating.";
-    String details="Confirmed plant · "+chosen.label()+". "+
-        (condition.isBlank() ? "" : ("local".equals(r.get("healthSource")) ? "Experimental assessment · " : "Photo assessment · ")
-          +condition.replaceFirst("[.]$","")+". ")+care;
-    return Map.of("details",details,"species",chosen.label(),"condition",condition,
+    String care=careFor(chosen,condition);
+    String summary=condition.isBlank()
+        ? "Health is uncertain for this selection. A close-up of the damaged area may help."
+        : ("local".equals(r.get("healthSource")) ? "Experimental assessment · " : "Photo assessment · ")
+          +condition.replaceFirst("[.]$","")+".";
+    String details="Confirmed plant · "+chosen.label()+". "+summary+" "+care;
+    return Map.of("details",details,"summary",summary,"care",care,"species",chosen.label(),"condition",condition,
         "idSource","user confirmation","healthSource",condition.isBlank()?"none":r.get("healthSource"));
+  }
+
+  private static String careFor(Candidate plant,String condition) {
+    if (condition.equalsIgnoreCase("healthy") || condition.startsWith("No obvious"))
+      return "Monitor new growth. A single photo can miss damage on other leaves.";
+    String issue=condition.toLowerCase(Locale.ROOT);
+    String start;
+    if (issue.matches(".*(mite|aphid|thrip|mealybug|pest|insect).*"))
+      start="Separate the plant and check leaf undersides and stems for insects or webbing.";
+    else if (issue.matches(".*(spot|fung|mildew|blight|bacter).*"))
+      start="Keep foliage dry, improve airflow and track whether spots spread to new leaves.";
+    else if (issue.matches(".*(scorch|sunburn).*"))
+      start="Check whether damage faces strong sun and shelter affected leaves from harsh midday light.";
+    else
+      start="Check soil moisture and drainage before changing watering. Inspect leaf undersides for pests.";
+    if (plant.label().toLowerCase(Locale.ROOT).matches(".*(spathiphyllum|peace lily).*"))
+      start+=" Give peace lilies indirect light. Water when the surface starts to dry and let excess drain. If soil is wet, wait.";
+    return start+" Trim fully dead leaves with clean scissors. Hold fertilizer while the plant is stressed.";
   }
 }

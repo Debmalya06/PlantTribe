@@ -1,4 +1,5 @@
 import PlantIdSettings from "./PlantIdSettings";
+import { Capacitor } from "@capacitor/core";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import {
@@ -784,6 +785,17 @@ function App() {
     </>
   );
 }
+if (Capacitor.getPlatform() === "android") {
+  import("@capacitor/app").then(({ App: nativeApp }) => {
+    nativeApp.addListener("backButton", ({ canGoBack }) => {
+      const dialog = document.querySelector("dialog[open]");
+      if (dialog) dialog.close();
+      else if (canGoBack) window.history.back();
+      else nativeApp.minimizeApp();
+    });
+  });
+}
+
 createRoot(document.getElementById("root")).render(
   <QueryClientProvider client={cache}>
     <MotionConfig reducedMotion="user">

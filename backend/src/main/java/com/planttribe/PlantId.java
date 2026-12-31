@@ -184,6 +184,8 @@ class PlantId {
     else if (healthy.isBoolean() && clearMatch(issues))
       assessment = "Possible issue · " + issues.path(0).path("name").asText()
         + ". Verify the symptoms before acting.";
+    else if (healthy.isBoolean())
+      assessment = "Possible signs of stress. The photo does not establish a specific cause.";
     return Map.of("species",name, "common",common, "condition",assessment,"candidates",ranked.toString(),
       "status", assessment.isBlank() ? "partial" : "matched");
   }

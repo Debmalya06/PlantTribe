@@ -607,6 +607,35 @@ function ConfirmedLinks({chosen, linked}) {
       <Link className="btn" state={draft} to={"/plants/new"+(guide ? "?guide="+guide[1] : "")}>Add to My Garden</Link>}
   </div>;
 }
+function PhotoCare({ result }) {
+  const lily = /spathiphyllum|peace lily/i.test(
+    [result.chosen.common, result.chosen.scientific].join(" "),
+  );
+  const [symptom, setSymptom] = useState("");
+  const checks = {
+    "Yellow or brown leaves": "One older leaf may be aging. Several changing together can point to moisture stress. Check below the surface. If wet, empty any standing water and check drainage. If dry, check the plant’s watering needs before watering.",
+    "Spots or dry patches": "Pale, crisp patches facing a window may be scorch. Check exposure to direct sun. If dark spots are spreading, keep leaves dry, improve airflow and inspect nearby plants.",
+    "Drooping or wilting": "Dry soil and waterlogged roots can both cause wilting. If the soil stays wet, check for blocked drainage and soft roots before adding water.",
+    "Sticky leaves or webbing": "Pests may be present. Separate the plant and inspect new growth and leaf undersides with a magnifier before choosing treatment.",
+  };
+  return (
+    <div className="photo-care">
+      <h3>What to do next</h3>
+      {result.care ? <p>{result.care}</p> : (
+        <p>{lily && "Keep peace lilies in indirect light and let excess water drain. "}
+          Trim fully dead leaves with clean scissors. Keep green leaves and pause fertilizer if the plant is stressed.</p>
+      )}
+      <label>What do you see?
+        <select value={symptom} onChange={(e) => setSymptom(e.target.value)}>
+          <option value="">Choose a symptom for more guidance</option>
+          {Object.keys(checks).map(label => <option key={label}>{label}</option>)}
+        </select>
+      </label>
+      {symptom && <p role="status"><strong>Possible causes and checks · </strong>{checks[symptom]}</p>}
+    </div>
+  );
+}
+
 export function Doctor() {
   const status = useData("/doctor/status", {}),
     plants = useData("/plants?size=500"),
@@ -1103,15 +1132,18 @@ export function Doctor() {
                         {photoResult.chosen.score != null &&
                           " · " +
                             (photoResult.chosen.score * 100).toFixed(1) +
-                            "% confidence"}
+                            "% plant match"}
                       </small>
                     )}
                     <p>
-                      {photoResult.details ||
+                      {photoResult.summary || photoResult.details ||
                         "No reliable match found. Try a clearer whole-plant photo."}
                     </p>
                     {photoResult.chosen && (
-                      <ConfirmedLinks chosen={photoResult.chosen} linked={id} />
+                      <>
+                        <PhotoCare result={photoResult} />
+                        <ConfirmedLinks chosen={photoResult.chosen} linked={id} />
+                      </>
                     )}
                     {photoResult.limitations && (
                       <p>{photoResult.limitations}</p>

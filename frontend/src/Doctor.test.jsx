@@ -86,6 +86,9 @@ test("photo confirmation sends only the chosen index and token", async () => {
   fireEvent.click(screen.getByLabelText(/Crassula ovata/));
   fireEvent.click(button);
   await screen.findByText("Confirmed selection");
+  fireEvent.change(screen.getByLabelText(/What do you see/), {target:{value:"Yellow or brown leaves"}});
+  expect(screen.getByText(/moisture stress/)).toBeTruthy();
+  expect(act).toHaveBeenCalledTimes(2);
   expect(screen.getByText("View plant guide").getAttribute("href")).toBe("/explore?guide=jade");
   expect(screen.getByText("Add to My Garden").getAttribute("href")).toBe("/plants/new?guide=jade");
   expect(act.mock.calls[1].slice(0,2)).toEqual(["/diagnose-plant/confirm",{token:"fixture",index:1}]);
