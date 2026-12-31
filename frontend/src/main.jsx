@@ -101,7 +101,7 @@ function Auth({ mode, farmerEnabled }) {
     verify: ["Verify email", {}],
   }[action];
   return (
-    <div className="auth">
+    <div className={action === "login" ? "auth sign-in" : "auth"}>
       <img src="/11.jpg" alt="Seedlings in pots" />
       <div>
         <small>{adminEntry?"Administration":"PlantTribe account"}</small>
