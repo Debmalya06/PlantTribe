@@ -361,6 +361,18 @@ class GardenTest {
   }
 
   @Test
+  void androidRefreshPersistsAndLogoutRevokesIt() throws Exception {
+    user("phoneuser", "GARDENER");
+    var login=json.readTree(send("auth/login",null,
+        "{\"username\":\"phoneuser\",\"password\":\"fixture-password\",\"android\":true}",200));
+    var rotated=json.readTree(send("auth/refresh",null,json.writeValueAsString(
+        Map.of("refreshToken",login.path("refreshToken").asText())),200));
+    assertTrue(rotated.path("sessionExpiresAt").asLong() > System.currentTimeMillis()+360L*86400000);
+    send("auth/logout",rotated.path("token").asText(),"{}",200);
+    send("auth/refresh",null,json.writeValueAsString(Map.of("refreshToken",rotated.path("refreshToken").asText())),404);
+  }
+
+  @Test
   void loginRefreshAndRoles() throws Exception {
     user("rotate", "GARDENER");
     var r = json.readTree(
@@ -374,7 +386,9 @@ class GardenTest {
     var body = json.writeValueAsString(
       Map.of("refreshToken", r.get("refreshToken").asText())
     );
-    send("auth/refresh", null, body, 200);
+    var renewed=json.readTree(send("auth/refresh", null, body, 200));
+    assertTrue(renewed.path("sessionExpiresAt").asLong() <= System.currentTimeMillis()+86400000);
+    assertTrue(renewed.path("sessionExpiresAt").asLong() <= r.path("sessionExpiresAt").asLong()+1000);
     send("auth/refresh", null, body, 404);
     mvc
       .perform(

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { QueryClient, useQuery, QueryCache } from "@tanstack/react-query";
 import { useState, useEffect, useId, useSyncExternalStore } from "react";
 import { Eye, EyeOff } from "lucide-react";
@@ -41,17 +42,50 @@ export const cache = new QueryClient({
   queryCache: new QueryCache({ onError: report }),
   defaultOptions: { queries: { retry: false, staleTime: 15000 } },
 });
-export const session = () =>
-  JSON.parse(sessionStorage.getItem("garden") || "null");
+const vault = Capacitor.getPlatform() === "android" ? registerPlugin("SessionVault") : null;
+let nativeSession = null;
+let expiryTimer;
+function storeSession(data) {
+  if (vault) {
+    nativeSession = data;
+    vault.write(data && data.role !== "ADMIN" ? {value: JSON.stringify(data)} : {})
+      .catch(() => notify("Could not save sign-in on this phone."));
+  } else if (data) sessionStorage.setItem("garden", JSON.stringify(data));
+  else sessionStorage.removeItem("garden");
+  scheduleExpiry(data);
+}
+function scheduleExpiry(data) {
+  clearTimeout(expiryTimer);
+  if (data?.sessionExpiresAt) {
+    const remaining = data.sessionExpiresAt - Date.now();
+    expiryTimer = setTimeout(() => {
+      if (data.sessionExpiresAt <= Date.now()) save(null);
+      else scheduleExpiry(data);
+    }, Math.max(0, Math.min(remaining, 2147483647)));
+  }
+}
+export const session = () => vault ? nativeSession : JSON.parse(sessionStorage.getItem("garden") || "null");
+export async function restoreSession() {
+  if (vault) {
+    try {
+      nativeSession = JSON.parse((await vault.read()).value || "null");
+    } catch {
+      nativeSession = null;
+    }
+  }
+  const current = session();
+  if (current?.sessionExpiresAt <= Date.now()) storeSession(null);
+  else scheduleExpiry(current);
+}
 export function save(data) {
   cache.clear();
-  if (data) sessionStorage.setItem("garden", JSON.stringify(data));
-  else sessionStorage.removeItem("garden");
+  storeSession(data);
   window.dispatchEvent(new Event("session"));
 }
 api.interceptors.request.use((c) => {
   if (c.url !== "/features" && session())
     c.headers.Authorization = "Bearer " + session().token;
+  c.sessionUser = session()?.username;
   return c;
 });
 let rotating;
@@ -59,26 +93,36 @@ api.interceptors.response.use(
   (r) => r,
   async (e) => {
     if (
-      e.config?.url === "/features" ||
+      !e.config || e.config.url === "/features" ||
       e.response?.status !== 401 ||
       !session() ||
-      e.config.retried
+      e.config.retried || e.config.sessionUser !== session().username
     ) throw e;
-    try {
-      rotating ??= axios
-        .post(api.defaults.baseURL + "/auth/refresh", {
-          refreshToken: session().refreshToken,
-        })
-        .then(({ data }) => {
-          if (session()) sessionStorage.setItem("garden", JSON.stringify(data));
-        })
-        .finally(() => (rotating = null));
-      await rotating;
+    const previous = session();
+    if (e.config.headers.Authorization !== "Bearer " + previous.token)
       return api({ ...e.config, retried: true });
+    try {
+      if (rotating?.token !== previous.refreshToken) {
+        const request = axios
+        .post(api.defaults.baseURL + "/auth/refresh", {
+          refreshToken: previous.refreshToken,
+        }, {timeout: 40000})
+        .then(({ data }) => {
+          if (session()?.refreshToken !== previous.refreshToken) throw e;
+          storeSession(data);
+        })
+        .finally(() => {
+          if (rotating?.request === request) rotating = null;
+        });
+        rotating = {token: previous.refreshToken, request};
+      }
+      await rotating.request;
     } catch (err) {
-      save(null);
+      if ([401,403,404].includes(err.response?.status) &&
+          session()?.refreshToken === previous.refreshToken) save(null);
       throw err;
     }
+    return api({ ...e.config, retried: true });
   },
 );
 export function useData(url, fallback = []) {

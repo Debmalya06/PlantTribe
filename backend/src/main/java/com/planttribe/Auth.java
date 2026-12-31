@@ -57,7 +57,8 @@ class Auth {
     @NotBlank String lastName,
     @Pattern(regexp = "[+0-9 -]{0,24}") String phoneNumber,
     String password,
-    @Pattern(regexp = "FARMER|GARDENER") String role
+    @Pattern(regexp = "FARMER|GARDENER") String role,
+    boolean android
   ) {}
 
   @PostMapping("/auth/register")
@@ -75,10 +76,10 @@ class Auth {
     u.role = farmer ? "FARMER" : "GARDENER";
     u.password = encoder.encode(r.password);
     users.saveAndFlush(u);
-    return session(u);
+    return session(u,r.android,null);
   }
 
-  record Login(@NotBlank String username, @NotBlank String password) {}
+  record Login(@NotBlank String username, @NotBlank String password, boolean android) {}
 
   @PostMapping("/auth/login")
   Object login(@Valid @RequestBody Login r) {
@@ -88,7 +89,7 @@ class Auth {
     if (
       !u.active || !encoder.matches(r.password, u.password)
     ) throw new SecurityException();
-    return session(u);
+    return session(u,r.android,null);
   }
 
   String digest(String s) {
@@ -104,13 +105,17 @@ class Auth {
   }
 
   String issue(long id, String kind, long seconds) {
+    return issue(id,kind,Instant.now().plusSeconds(seconds));
+  }
+
+  String issue(long id, String kind, Instant expires) {
     String t = UUID.randomUUID().toString() + UUID.randomUUID();
     db.sql.update(
       "insert into tokens values (?,?,?,?)",
       digest(t),
       id,
       kind,
-      java.sql.Timestamp.from(Instant.now().plusSeconds(seconds))
+      java.sql.Timestamp.from(expires)
     );
     return t;
   }
@@ -126,12 +131,17 @@ class Auth {
     return (long) r.get("userId");
   }
 
-  Object session(Account u) {
+  Object session(Account u, boolean android, Instant previousExpiry) {
     if (!u.active) throw new SecurityException();
+    boolean persistent = android && !"ADMIN".equals(u.role);
+    Instant now = Instant.now();
+    Instant expiry = persistent ? now.plus(Duration.ofDays(365)) : now.plus(Duration.ofDays(1));
+    if (!persistent && previousExpiry != null && previousExpiry.isBefore(expiry)) expiry = previousExpiry;
+    Instant accessExpiry = now.plusSeconds(ttl);
     var claims = JwtClaimsSet.builder()
       .subject(u.id.toString())
       .issuedAt(Instant.now())
-      .expiresAt(Instant.now().plusSeconds(ttl))
+      .expiresAt(accessExpiry.isAfter(expiry) ? expiry : accessExpiry)
       .claim("rev", String.valueOf(u.revision))
       .build();
     var token = new NimbusJwtEncoder(new ImmutableSecret<>(key))
@@ -148,7 +158,8 @@ class Auth {
       "token",
       token,
       "refreshToken",
-      issue(u.id, "refresh", 604800),
+      issue(u.id, persistent ? "mobileRefresh" : "refresh", expiry),
+      "sessionExpiresAt",expiry.toEpochMilli(),
       "role",
       u.role,
       "username",
@@ -158,9 +169,14 @@ class Auth {
 
   @PostMapping("/auth/refresh")
   Object refresh(@RequestBody Map<String, String> r) {
-    return session(
-      users.findById(consume(r.get("refreshToken"), "refresh")).orElseThrow()
-    );
+    String hash = digest(r.get("refreshToken"));
+    record Grant(long user, boolean mobile, Instant expires) {}
+    var grant = db.sql.query(
+        "select user_id,kind,expires from tokens where digest=? and kind in ('refresh','mobileRefresh') and expires>current_timestamp for update",
+        (rs,n) -> new Grant(rs.getLong(1),"mobileRefresh".equals(rs.getString(2)),rs.getTimestamp(3).toInstant()),
+        hash).stream().findFirst().orElseThrow();
+    db.sql.update("delete from tokens where digest=?", hash);
+    return session(users.findById(grant.user()).orElseThrow(), grant.mobile(), grant.expires());
   }
 
   void revoke(long id) {

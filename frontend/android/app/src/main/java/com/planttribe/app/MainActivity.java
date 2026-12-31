@@ -18,6 +18,11 @@ public class MainActivity extends BridgeActivity {
     private boolean checked;
     private String pending;
 
+    @Override public void onCreate(android.os.Bundle state) {
+        registerPlugin(SessionVault.class);
+        super.onCreate(state);
+    }
+
     @Override protected void onPostResume() {
         super.onPostResume();
         if (!checked) {

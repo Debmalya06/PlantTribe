@@ -35,6 +35,7 @@ import {
   api,
   cache,
   session,
+  restoreSession,
   save,
   Notice, RequestFeedback, LoadingState,
   notify,
@@ -139,6 +140,8 @@ function Auth({ mode, farmerEnabled }) {
                 "/auth/" + action,
                 {
                   ...data,
+                  ...(["login","register"].includes(action) && Capacitor.getPlatform() === "android"
+                    ? {android:true} : {}),
                   ...(action === "register" &&
                   farmerEnabled &&
                   role === "FARMER"
@@ -648,12 +651,14 @@ function App() {
                   {!admin && <Link to="/apply-admin">Apply for admin</Link>}
                   <Link to="/settings">Settings</Link>
                   <button
-                    onClick={() =>
-                      act("/auth/logout", {}, "post", () => {
+                    onClick={async () => {
+                      try {
+                        await act("/auth/logout", {}, "post");
+                      } finally {
                         save(null);
                         nav("/");
-                      })
-                    }
+                      }
+                    }}
                   >
                     Sign out
                   </button>
@@ -811,7 +816,10 @@ function StartupMark() {
   </div>;
 }
 
-createRoot(document.getElementById("root")).render(
+restoreSession().then(() => {
+  if (Capacitor.getPlatform() === "android" && session() && location.pathname === "/" && !location.hash && !location.search)
+    window.history.replaceState(null, "", "/overview");
+  createRoot(document.getElementById("root")).render(
   <QueryClientProvider client={cache}>
     <StartupMark />
     <MotionConfig reducedMotion="user">
@@ -820,4 +828,5 @@ createRoot(document.getElementById("root")).render(
       </BrowserRouter>
     </MotionConfig>
   </QueryClientProvider>,
-);
+  );
+});

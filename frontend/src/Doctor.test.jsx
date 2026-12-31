@@ -1,9 +1,17 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Doctor } from "./Garden";
+import { doctorNames } from "./catalog";
 import { MemoryRouter } from "react-router-dom";
 import { act, useData } from "./ui";
 afterEach(cleanup);
+
+test("shows Bengali and familiar names when a match exists", () => {
+  const lily = doctorNames({scientific:"Spathiphyllum wallisii"});
+  expect(lily.local).toContain("পিস লিলি");
+  expect(lily.common.toLowerCase()).toContain("peace lily");
+  expect(doctorNames({scientific:"Unknown plant",common:"Custom name"}).common).toBe("Custom name");
+});
 
 vi.mock("./ui", async (original) => ({
   ...(await original()),
@@ -17,6 +25,10 @@ test("explains automatic checks when only manual crops are available", () => {
   useData.mockImplementation((url) => url === "/doctor/status"
     ? {available:true, speciesReady:false, plantId:false, crops:["Tomato"]} : []);
   const view = render(<Doctor />);
+  const camera = screen.getByLabelText(/Use camera/);
+  expect(camera.accept).toBe("image/*");
+  expect(camera.getAttribute("capture")).toBe("environment");
+  expect(screen.getByLabelText(/Choose a JPEG/).hasAttribute("capture")).toBe(false);
   fireEvent.change(screen.getByLabelText(/Choose a JPEG/), {
     target: {files:[new File(["fixture"], "jade.jpg")]},
   });

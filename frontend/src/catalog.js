@@ -42,6 +42,13 @@ export function findGuide(candidate) {
   );
 }
 
+export function doctorNames(candidate) {
+  const guide = findGuide(candidate);
+  const local = (aliases[guide?.[1]] || "").split(" · ").filter(name => /[\u0980-\u09ff]/.test(name));
+  const name = guide?.[2] || candidate.common || candidate.scientific;
+  return { ...candidate, common: name, local: local.join(" · ") };
+}
+
 export function gardenDefaults(plant) {
   if (!plant) return {};
   const [type,id,name,latin,light,care]=plant;

@@ -3,7 +3,7 @@ import "./doctor.css";
 import { Leaf, History as ClockBack, Stethoscope, Sprout, ClipboardCheck, TriangleAlert, RotateCcw, Camera, ImagePlus, CalendarDays, CalendarClock, CircleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import "./calendar.css";
 import { Link, useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
-import { library, gardenDefaults, findGuide } from "./catalog";
+import { library, gardenDefaults, findGuide, doctorNames } from "./catalog";
 import { act, Form, useData, Upload, LoadingState, Cards, Pager, notify } from "./ui";
 const types = ["FLOWERING", "VEGETABLE", "HERB", "FRUIT", "SUCCULENT", "OTHER"],
   stages = ["SEEDLING", "VEGETATIVE", "FLOWERING", "FRUITING", "DORMANT"];
@@ -675,7 +675,9 @@ export function Doctor() {
         if (leaf) data.append("leaf", leaf);
       }
       await act(url + (manual ? "-image" : "-plant"), data, "post", (result) =>
-        setPhotoResult(result),
+        setPhotoResult(Array.isArray(result.candidates)
+          ? {...result, candidates: result.candidates.map(doctorNames)}
+          : result),
       );
     } finally {
       scan(false);
@@ -783,7 +785,7 @@ export function Doctor() {
                       : "Choose a JPEG or PNG"}
                   <input
                     type="file"
-                    accept="image/png,image/jpeg"
+                    accept={c ? "image/*" : "image/png,image/jpeg"}
                     capture={c ? "environment" : undefined}
                     disabled={busy}
                     onChange={(e) => {
@@ -1069,8 +1071,9 @@ export function Doctor() {
                         onChange={() => selectCandidate(i)}
                       />
                       <span>
-                        <strong>{c.common || "Common name unavailable"}</strong>
-                        <em>{c.scientific || "Scientific name unavailable"}</em>
+                        <strong>{c.common || "Name unavailable"}</strong>
+                        {c.local && <span lang="bn">{c.local}</span>}
+                        {c.scientific !== c.common && <em>{c.scientific}</em>}
                       </span>
                       <span>
                         {c.score == null
@@ -1116,7 +1119,9 @@ export function Doctor() {
                             {photoResult.chosen.common ||
                               photoResult.chosen.scientific}
                           </h3>
-                          <em>{photoResult.chosen.scientific}</em>
+                          {photoResult.chosen.local && <div lang="bn">{photoResult.chosen.local}</div>}
+                          {photoResult.chosen.scientific !== photoResult.chosen.common &&
+                            <em>{photoResult.chosen.scientific}</em>}
                         </div>
                       </div>
                     )}
