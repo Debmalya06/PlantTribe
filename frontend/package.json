@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postandroid:debug": "node scripts/package-apk.mjs",
     "android:sync": "npm run build && cap sync android",
     "android:debug": "npm run android:sync && cd android && gradlew.bat :app:assembleDebug --max-workers=1",
     "dev": "vite",

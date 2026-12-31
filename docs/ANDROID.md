@@ -29,3 +29,20 @@ $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
 ```
 
 Use the debug build only for testing. For distribution, sign a release APK with a private keystore stored outside Git. A release signed by a different key cannot replace the debug app in place. Back up any unsynced data before uninstalling a debug build.
+## Publish updates from a shared Drive folder
+
+Enable Google Drive API in Google Cloud. Restrict a server API key to Google Drive API.
+Set ANDROID_APK_FOLDER_ID and GOOGLE_DRIVE_API_KEY once on the Render backend.
+Give testers link viewer access and restrict folder edits to trusted publishers.
+Keep the previous ANDROID_VERSION_CODE and ANDROID_APK_DRIVE_ID as an optional fallback
+until GET /api/android/update returns the expected Drive file. The higher version wins.
+
+For a new test release, increment versionCode and set versionName in android/app/build.gradle.
+Keep the same signing key. Run npm run android:debug from frontend and upload the printed
+PlantTribe-vVERSION-codeNUMBER.apk to the folder without renaming it. Use a unique code
+for each release. Only upload intended test builds. The server trusts the filename
+and does not inspect the APK signature. Android verifies the signature during update.
+The original v1.3 APK is recognized by SHA-256 as a migration exception.
+Check the endpoint after 60 seconds and cold-start the older app to test.
+There is no need to change Render settings or redeploy for subsequent APK uploads.
+
